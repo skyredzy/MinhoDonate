@@ -49,3 +49,67 @@ button,a,input,textarea,select{font:inherit}button{cursor:pointer}
 
 /* Transparent OBS browser-source preview */
 .donation-overlay-root{position:fixed;inset:0;width:100vw;height:100vh;background:transparent;pointer-events:none;display:flex;align-items:flex-start;justify-content:center;padding:22px;font-family:'IBM Plex Sans Thai',sans-serif}.overlay-demo-alert{display:flex;align-items:center;gap:13px;width:min(100%,520px);padding:17px 19px;border-radius:13px;background:#fff;color:#28313a;box-shadow:0 12px 36px #0003;border:1px solid #ffffff}.overlay-demo-icon{width:48px;height:48px;flex:0 0 48px;border-radius:12px;background:#b9eb68;color:#26351b;display:grid;place-items:center;font-size:24px}.overlay-demo-alert>div:last-child{display:flex;flex-direction:column;gap:5px}.overlay-demo-alert small{font-size:10px;color:#89929b}.overlay-demo-alert strong{font-size:14px}.overlay-demo-alert em{font-style:normal;font-size:12px;color:#6d983d;margin-left:8px}.overlay-demo-alert p{font-size:10px;color:#7e8791;margin:0}
+
+
+/* Responsive hardening: global sizing, touch targets and mobile creator navigation */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
+body{min-width:320px}
+button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
+button,a{touch-action:manipulation}
+img,video,canvas,svg{max-width:100%}
+.admin-app,.admin-main,.admin-content,.channel-provider-card,.donation-form-card,.creator-panel{min-width:0}
+.admin-nav button,.outline-action,.solid-small,.text-action,.preview-link,.copy-field button,.obs-source-box button{min-height:40px}
+@media(max-width:620px){
+  .admin-app{display:block;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  .admin-sidebar{position:fixed;z-index:30;left:0;right:0;top:auto;bottom:0;width:100%;height:auto;min-height:0;flex:none;padding:6px 7px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid #e4e8ec;box-shadow:0 -5px 20px #17212b0b}
+  .admin-logo,.admin-profile,.sidebar-label,.sidebar-bottom{display:none}
+  .admin-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;width:100%}
+  .admin-nav button,.admin-nav button:not(.current),.admin-nav button.current{width:100%;height:54px;min-width:0;padding:5px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:8px;line-height:1.1;white-space:normal;border-radius:7px}
+  .admin-nav button .nav-icon{display:block;width:auto;font-size:16px;line-height:1}
+  .admin-nav button .nav-label{display:block;font-size:8px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+  .admin-nav button i{display:none}
+  .admin-main{width:100%;min-height:100vh}
+  .admin-topbar{position:sticky;top:0;z-index:10}
+  .admin-content{width:calc(100% - 24px);margin:17px auto 26px}
+  .page-title-row{flex-wrap:wrap;align-items:flex-start}
+  .page-title-row>div{min-width:0;flex:1}
+  .page-title-row p,.prototype-warning p,.admin-section-heading p{overflow-wrap:anywhere}
+  .provider-head{align-items:flex-start;flex-wrap:wrap}
+  .provider-head>.status-offline,.provider-head>.status-connected{margin-left:auto}
+  .channel-row,.account-row{min-width:0;gap:8px}
+  .channel-info{min-width:0}
+  .channel-info b,.channel-info small{overflow-wrap:anywhere}
+  .alert-setting-two{grid-template-columns:1fr}
+  .alert-preview-stage{min-width:0;padding:10px}
+  .alert-preview-popup{min-width:0;gap:9px}
+  .alert-preview-copy{overflow-wrap:anywhere}
+  .alert-preview-copy b{display:flex;flex-direction:column;gap:3px}
+  .alert-preview-copy em{margin:0}
+  .alert-preview-foot{gap:8px;align-items:flex-start;flex-wrap:wrap}
+  .obs-source-box>div{min-width:0}
+  .obs-source-box code{min-width:0}
+  .copy-field{min-width:0}
+  .copy-field input{min-width:0}
+  .modal-backdrop{overflow-y:auto;align-items:center;padding:12px}
+  .info-modal{max-height:calc(100dvh - 24px);overflow-y:auto}
+  .preset{min-height:44px}
+  .donation-fields input:not([type=checkbox]),.donation-fields textarea,.custom-amount{min-height:44px}
+}
+@media(min-width:621px) and (max-width:850px){
+  .admin-sidebar{width:190px;flex-basis:190px;padding-left:10px;padding-right:10px}
+  .admin-content{width:calc(100% - 32px)}
+  .admin-topbar{padding:0 16px}
+  .admin-nav button{font-size:10px;gap:8px}
+}
+@media(max-width:360px){
+  .admin-topbar{padding:0 9px}
+  .breadcrumb{display:none}
+  .admin-content{width:calc(100% - 18px)}
+  .admin-nav button .nav-label{font-size:7px}
+  .creator-identity{align-items:flex-start}
+  .creator-name-wrap h1{font-size:19px}
+  .creator-name-wrap p{overflow-wrap:anywhere}
+  .preset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .public-footer{gap:8px;flex-wrap:wrap}
+}

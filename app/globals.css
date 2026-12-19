@@ -146,3 +146,12 @@ body,.public-page,.admin-app{font-weight:600;-webkit-font-smoothing:antialiased}
   .creator-name-wrap p,.channel-info b,.channel-info small{overflow-wrap:normal;word-break:normal}
   .creator-name-wrap h1,.page-title-row h1{white-space:normal;word-break:keep-all}
 }
+
+
+/* Mobile navigation: short labels, never truncate Thai words */
+.admin-nav .nav-mobile-label{display:none}
+@media(max-width:620px){
+  .admin-nav button .nav-label{display:none!important}
+  .admin-nav button .nav-mobile-label{display:block!important;white-space:nowrap;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:keep-all;font-size:8px;line-height:1.15;font-weight:800;letter-spacing:0}
+  .admin-nav button{gap:4px}
+}

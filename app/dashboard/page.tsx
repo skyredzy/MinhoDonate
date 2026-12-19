@@ -3,12 +3,12 @@
 import { useState } from 'react';
 
 const navItems = [
-  { id: 'overview', icon: '▦', label: 'ภาพรวม' },
-  { id: 'channel', icon: '◉', label: 'ช่องทางโดเนท' },
-  { id: 'page', icon: '▤', label: 'ปรับแต่งหน้าโดเนท' },
-  { id: 'accounts', icon: '▣', label: 'บัญชีตรวจสอบสลิป' },
-  { id: 'history', icon: '↗', label: 'ประวัติการโดเนท' },
-  { id: 'alert', icon: '♫', label: 'Donation Alert / OBS' },
+  { id: 'overview', icon: '▦', label: 'ภาพรวม', mobileLabel: 'สรุป' },
+  { id: 'channel', icon: '◉', label: 'ช่องทางโดเนท', mobileLabel: 'รับเงิน' },
+  { id: 'page', icon: '▤', label: 'ปรับแต่งหน้าโดเนท', mobileLabel: 'หน้าโดเนท' },
+  { id: 'accounts', icon: '▣', label: 'บัญชีตรวจสอบสลิป', mobileLabel: 'สลิป' },
+  { id: 'history', icon: '↗', label: 'ประวัติการโดเนท', mobileLabel: 'ประวัติ' },
+  { id: 'alert', icon: '♫', label: 'Donation Alert / OBS', mobileLabel: 'แจ้งเตือน' },
 ];
 export default function Dashboard() {
   const [active, setActive] = useState('channel');
@@ -32,7 +32,7 @@ export default function Dashboard() {
   return <main className="admin-app">
     <aside className="admin-sidebar"><a href="/" className="admin-logo"><span className="brand-symbol">M</span><span>MINHODONATE<small>CREATOR CENTER</small></span></a>
       <div className="admin-profile"><div className="admin-avatar">GM</div><div><b>GawinMinho</b><small>Creator account</small></div><span className="profile-dots">•••</span></div>
-      <div className="sidebar-label">WORKSPACE</div><nav className="admin-nav">{navItems.map(n=><button key={n.id} onClick={()=>setActive(n.id)} className={active===n.id?'current':''}><span className="nav-icon">{n.icon}</span><span className="nav-label">{n.label}</span>{active===n.id&&<i/>}</button>)}</nav>
+      <div className="sidebar-label">WORKSPACE</div><nav className="admin-nav">{navItems.map(n=><button key={n.id} onClick={()=>setActive(n.id)} className={active===n.id?'current':''}><span className="nav-icon">{n.icon}</span><span className="nav-label">{n.label}</span><span className="nav-mobile-label">{n.mobileLabel}</span>{active===n.id&&<i/>}</button>)}</nav>
       <div className="sidebar-bottom"><a href="/gawinminho" target="_blank">↗ ดูหน้าโดเนทสาธารณะ</a><div className="sidebar-version">MINHODONATE <span>v0.2 PREVIEW</span></div></div>
     </aside>
     <section className="admin-main"><header className="admin-topbar"><div><span className="breadcrumb">DASHBOARD /</span> {title}</div><div className="admin-top-right"><span className="admin-status"><i/> ระบบตัวอย่าง</span><div className="mini-avatar">GM</div></div></header>

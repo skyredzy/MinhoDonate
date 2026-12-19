@@ -113,3 +113,36 @@ img,video,canvas,svg{max-width:100%}
   .preset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .public-footer{gap:8px;flex-wrap:wrap}
 }
+
+
+/* Typography refinement: stronger weights and intentional line wrapping */
+body,.public-page,.admin-app{font-weight:600;-webkit-font-smoothing:antialiased}
+.public-page p,.admin-app p,.public-page label,.admin-app label,
+.public-page small,.admin-app small,.public-page span,.admin-app span{font-weight:600}
+.creator-name-wrap h1,.form-heading h2,.page-title-row h1,
+.admin-section-heading h2,.channel-provider-card h2,.info-modal h3{font-weight:800}
+.creator-name-wrap p,.creator-stats span,.field-label>span,
+.payment-copy small,.alert-option small,.payment-footnote,
+.page-title-row p,.prototype-warning p,.admin-section-heading p,
+.channel-provider-card>p,.provider-brand small,.channel-info small,
+.metric-card span,.alert-hint,.alert-toggle-row small,
+.alert-preview-copy p,.overlay-demo-alert p{font-weight:600}
+.field-block>label,.field-label label,.check-line,
+.payment-copy b,.alert-option b,.admin-nav button,
+.admin-profile b,.provider-brand b,.channel-info b,
+.admin-section-heading h2,.alert-toggle-row b,
+.alert-preview-copy b,.overlay-demo-alert strong{font-weight:700}
+.donation-fields input:not([type=checkbox]),
+.donation-fields textarea,.settings-form input,.settings-form textarea,
+.admin-modal input,.admin-modal select,.alert-settings input,
+.alert-settings select{font-weight:600}
+.donation-fields input::placeholder,.donation-fields textarea::placeholder{font-weight:500}
+.public-page p,.admin-app p{line-height:1.55}
+.creator-name-wrap h1,.page-title-row h1,.form-heading h2,
+.admin-section-heading h2,.channel-provider-card h2{ text-wrap:balance }
+@media(max-width:620px){
+  .admin-nav button .nav-label{white-space:nowrap;overflow:hidden;text-overflow:clip;overflow-wrap:normal;word-break:normal;font-weight:700;font-size:7px;letter-spacing:-.15px}
+  .page-title-row p,.prototype-warning p,.admin-section-heading p,
+  .creator-name-wrap p,.channel-info b,.channel-info small{overflow-wrap:normal;word-break:normal}
+  .creator-name-wrap h1,.page-title-row h1{white-space:normal;word-break:keep-all}
+}

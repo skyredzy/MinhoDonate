@@ -19,6 +19,14 @@ export default function Dashboard() {
   const [accountName, setAccountName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [accountType, setAccountType] = useState('PromptPay');
+  const [alertName, setAlertName] = useState('GawinMinho');
+  const [alertTitle, setAlertTitle] = useState('ขอบคุณที่โดเนท!');
+  const [alertDuration, setAlertDuration] = useState('8');
+  const [alertTheme, setAlertTheme] = useState('lime');
+  const [alertTts, setAlertTts] = useState(true);
+  const [alertSound, setAlertSound] = useState(true);
+  const [testAlert, setTestAlert] = useState(false);
+  const [testAmount, setTestAmount] = useState('100');
   const toggle = (id: string) => setEnabled(p => ({...p, [id]: !p[id as keyof typeof p]}));
   const title = navItems.find(n=>n.id===active)?.label || 'ภาพรวม';
   return <main className="admin-app">
@@ -38,7 +46,33 @@ export default function Dashboard() {
         {active==='overview' && <div className="overview-grid"><div className="metric-card"><small>DONATION TOTAL</small><b>฿0.00</b><span>ยอดโดเนทรวม</span></div><div className="metric-card"><small>DONATION COUNT</small><b>0</b><span>จำนวนรายการ</span></div><div className="metric-card"><small>PAYMENT CHANNELS</small><b>0 / 3</b><span>ช่องทางที่พร้อมรับเงินจริง</span></div><div className="channel-provider-card wide-card"><h2>เริ่มต้นใช้งาน MinhoDonate</h2><p>ตั้งค่าช่องทางรับเงิน เพิ่มบัญชีตรวจสอบ และปรับแต่งหน้าสาธารณะก่อนเปิดรับโดเนท</p><button className="solid-small" onClick={()=>setActive('channel')}>ตั้งค่าช่องทางโดเนท →</button></div></div>}
         {active==='page' && <div className="channel-provider-card settings-form"><h2>ปรับแต่งหน้าโดเนท</h2><p>ข้อมูลที่แสดงบนหน้า /gawinminho</p><label>ชื่อครีเอเตอร์<input defaultValue="GawinMinho"/></label><label>ข้อความต้อนรับ<textarea defaultValue="ขอบคุณที่สนับสนุนและเป็นกำลังใจให้กันนะครับ 🤍"/></label><label>ลิงก์หน้าโดเนท<div className="copy-field"><input readOnly value="https://minhodonate.vercel.app/gawinminho"/><button onClick={()=>navigator.clipboard?.writeText('https://minhodonate.vercel.app/gawinminho')}>คัดลอก</button></div></label></div>}
         {active==='history' && <div className="channel-provider-card"><h2>ประวัติการโดเนท</h2><div className="empty-state">ยังไม่มีรายการโดเนท</div></div>}
-        {active==='alert' && <div className="channel-provider-card"><h2>Donation Alert / OBS</h2><p>ตั้งค่า Browser Source, เสียงแจ้งเตือน และอ่านข้อความโดเนทบนสตรีม</p><div className="prototype-warning compact">ระบบ Alert จะเปิดใช้งานหลังเชื่อมต่อฐานข้อมูลและระบบรับชำระเงินจริง</div></div>}
+        {active==='alert' && <div className="alert-studio">
+          <div className="admin-section-heading"><div><h2>Donation Alert</h2><p>ออกแบบหน้าต่างแจ้งเตือนโดเนทสำหรับ OBS และทดสอบก่อนใช้งานจริง</p></div><span className="count-pill">ALERT STUDIO</span></div>
+          <div className="alert-studio-grid">
+            <div className="channel-provider-card alert-settings">
+              <div className="alert-card-heading"><div><h2>ตั้งค่าการแจ้งเตือน</h2><small>ALERT CUSTOMIZATION</small></div><span className="status-connected"><i/>แก้ไขได้</span></div>
+              <label>ชื่อที่แสดงบน Alert<input value={alertName} onChange={e=>setAlertName(e.target.value)} maxLength={30}/></label>
+              <label>ข้อความหัวข้อ<input value={alertTitle} onChange={e=>setAlertTitle(e.target.value)} maxLength={50}/></label>
+              <div className="alert-setting-two">
+                <label>ธีมสี<select value={alertTheme} onChange={e=>setAlertTheme(e.target.value)}><option value="lime">Minho Lime</option><option value="purple">Neon Purple</option><option value="blue">Cyber Blue</option><option value="pink">Candy Pink</option></select></label>
+                <label>แสดงนาน (วินาที)<select value={alertDuration} onChange={e=>setAlertDuration(e.target.value)}><option value="4">4 วินาที</option><option value="6">6 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option></select></label>
+              </div>
+              <div className="alert-toggle-row"><div><b>อ่านข้อความโดเนท (TTS)</b><small>อ่านข้อความจากผู้สนับสนุนออกเสียง</small></div><button className={alertTts?'switch on':'switch'} onClick={()=>setAlertTts(v=>!v)} aria-label="เปิดปิดอ่านข้อความ"><i/></button></div>
+              <div className="alert-toggle-row"><div><b>เสียงแจ้งเตือน</b><small>เล่นเสียงเมื่อมีโดเนทเข้ามา</small></div><button className={alertSound?'switch on':'switch'} onClick={()=>setAlertSound(v=>!v)} aria-label="เปิดปิดเสียงแจ้งเตือน"><i/></button></div>
+              <div className="test-amount-row"><label>ยอดสำหรับทดสอบ (บาท)<input type="number" min="1" max="999999" value={testAmount} onChange={e=>setTestAmount(e.target.value)}/></label><button className="solid-small" onClick={()=>setTestAlert(true)}>▶ ทดสอบ Alert</button></div>
+              <p className="alert-hint">ปุ่มทดสอบจะแสดงตัวอย่างบนหน้าจอนี้ทันที โดยไม่สร้างรายการโดเนทหรือเรียกเก็บเงินจริง</p>
+            </div>
+            <div className="channel-provider-card alert-preview-card">
+              <div className="alert-card-heading"><div><h2>ตัวอย่างบนหน้าจอ</h2><small>LIVE PREVIEW</small></div><span className="preview-live-dot">PREVIEW</span></div>
+              <div className={'alert-preview-stage theme-'+alertTheme}>
+                {testAlert ? <div className="alert-preview-popup"><div className="alert-preview-icon">♥</div><div className="alert-preview-copy"><strong>{alertTitle || 'ขอบคุณที่โดเนท!'}</strong><b>{alertName || 'ผู้สนับสนุน'} <em>สนับสนุน ฿{Math.max(1,Number(testAmount)||1).toLocaleString('th-TH')}</em></b><p>ขอให้สตรีมสนุกนะครับ เป็นกำลังใจให้เสมอ 🤍</p></div></div> : <div className="preview-placeholder"><span>♫</span><b>Donation Alert Preview</b><small>กด “ทดสอบ Alert” เพื่อดูตัวอย่าง</small></div>}
+              </div>
+              <div className="alert-preview-foot"><span>พื้นหลังโปร่งใส · เหมาะสำหรับ OBS</span><button className="text-action" onClick={()=>setTestAlert(false)}>รีเซ็ตตัวอย่าง</button></div>
+              <div className="obs-source-box"><b>OBS Browser Source URL</b><div><code>https://minhodonate.vercel.app/overlay/gawinminho</code><button onClick={()=>navigator.clipboard?.writeText('https://minhodonate.vercel.app/overlay/gawinminho')}>คัดลอก</button></div><small>เพิ่มเป็น Browser Source ใน OBS · แนะนำ 800 × 250 px</small></div>
+            </div>
+          </div>
+          <div className="prototype-warning compact"><span>ⓘ</span><div><b>สถานะการเชื่อมต่อ</b><p>ตอนนี้ทดสอบหน้าตาและการตั้งค่าบนแดชบอร์ดได้แล้ว แต่การส่ง Alert อัตโนมัติเมื่อมีผู้โดเนทจริง, TTS จากข้อความจริง และการซิงก์ข้าม OBS ยังต้องเชื่อมฐานข้อมูลและระบบ Realtime ก่อน</p></div></div>
+        </div>}
       </div>
     </section>
     {modal&&<div className="modal-backdrop" onClick={()=>setModal(false)}><div className="info-modal admin-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setModal(false)}>×</button><span className="section-kicker">ADD VERIFICATION ACCOUNT</span><h3>เพิ่มบัญชีตรวจสอบสลิป</h3><label>ชื่อบัญชี<input value={accountName} onChange={e=>setAccountName(e.target.value)} placeholder="ชื่อเจ้าของบัญชี"/></label><label>ประเภทบัญชี<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option>PromptPay</option><option>ธนาคาร</option></select></label><label>เลขบัญชี / เบอร์พร้อมเพย์<input value={accountNumber} onChange={e=>setAccountNumber(e.target.value)} placeholder="กรอกข้อมูลบัญชี"/></label><p className="modal-caution">ตัวอย่างหน้าจอเท่านั้น อย่ากรอกข้อมูลบัญชีจริงจนกว่าจะเปิดระบบล็อกอินและจัดเก็บข้อมูลอย่างปลอดภัย</p><button className="modal-action" onClick={()=>{if(accountName&&accountNumber){setAccounts(p=>[...p,{name:accountName,type:accountType,masked:'••••••••',active:true}]);setAccountName('');setAccountNumber('');setModal(false)}}}>เพิ่มบัญชีตัวอย่าง</button></div></div>}

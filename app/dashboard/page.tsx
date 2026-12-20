@@ -27,14 +27,20 @@ export default function Dashboard() {
   const [alertSound, setAlertSound] = useState(true);
   const [testAlert, setTestAlert] = useState(false);
   const [testAmount, setTestAmount] = useState('100');
-  const toggle = (id: string) => {
-    setEnabled((previous) => ({
-      truemoney: id === 'truemoney' ? !previous.truemoney : previous.truemoney,
-      promptpay: id === 'promptpay' ? !previous.promptpay : previous.promptpay,
-      gift: id === 'gift' ? !previous.gift : previous.gift,
-    }));
-  };
-  const title = navItems.find(n=>n.id===active)?.label || 'ภาพรวม';
+
+  function toggle(id) {
+    setEnabled(function (previous) {
+      return {
+        truemoney: id === 'truemoney' ? !previous.truemoney : previous.truemoney,
+        promptpay: id === 'promptpay' ? !previous.promptpay : previous.promptpay,
+        gift: id === 'gift' ? !previous.gift : previous.gift
+      };
+    });
+  }
+
+  const title = navItems.find(function (item) {
+    return item.id === active;
+  })?.label || 'ภาพรวม';
   return (
     <main className="admin-app">
     <aside className="admin-sidebar"><a href="/" className="admin-logo"><span className="brand-symbol">M</span><span>MINHODONATE<small>CREATOR CENTER</small></span></a>

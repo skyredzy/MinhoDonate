@@ -15,7 +15,7 @@ const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(reso
 
 export default function DonationOverlay() {
   const [settings, setSettings] = useState<AlertSettings>({
-    title: 'ขอบคุณที่โดเนท!', duration: 6, theme: 'lime', tts: true, voice: 'botnoi-ava', sound: true, gif: '', soundUrl: '', style: 'main', pos: 'center', min: 0, preview: false,
+    title: 'ขอบคุณที่โดเนท!', duration: 6, theme: 'lime', tts: true, voice: 'siri', sound: true, gif: '', soundUrl: '', style: 'main', pos: 'center', min: 0, preview: false,
   });
   const minRef = useRef(0);
   const [current, setCurrent] = useState<Donation | null>(null);
@@ -83,7 +83,7 @@ export default function DonationOverlay() {
     const amount = Math.max(0, Number(donation.amount) || 0);
     const message = (donation.message || '').trim();
     const speechText = ['ขอบคุณ', donorName, 'โดเนท', amount.toLocaleString('th-TH'), 'บาท', message].filter(Boolean).join(' ');
-    const url = '/api/tts?text=' + encodeURIComponent(speechText) + '&voice=' + encodeURIComponent(settings.voice || 'botnoi-ava');
+    const url = '/api/tts?text=' + encodeURIComponent(speechText) + '&voice=' + encodeURIComponent(settings.voice || 'siri');
     await new Promise<void>(resolve => {
       const player = new Audio(url);
       player.preload = 'auto';
@@ -151,7 +151,7 @@ export default function DonationOverlay() {
       duration: Number(params.get('duration')) || 6,
       theme: params.get('theme') || 'lime',
       tts: params.get('tts') !== '0',
-      voice: ['premwadee', 'niwat', 'siri', 'botnoi-ava', 'botnoi-smoke', 'botnoi-bow', 'botnoi-neo'].includes(params.get('voice') || '') ? (params.get('voice') as string) : 'premwadee',
+      voice: ['niwat', 'siri', 'botnoi-smoke', 'botnoi-neo'].includes(params.get('voice') || '') ? (params.get('voice') as string) : 'siri',
       sound: params.get('sound') !== '0',
       gif: params.get('gif') || '',
       soundUrl: params.get('soundUrl') || '',

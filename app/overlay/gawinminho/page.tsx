@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Donation = { name?: string; amount?: number; message?: string; gif?: string };
-type AlertSettings = { title: string; duration: number; theme: string; tts: boolean; sound: boolean; gif: string; soundUrl: string };
+type AlertSettings = { title: string; duration: number; theme: string; tts: boolean; sound: boolean; gif: string; soundUrl: string; style: string; pos: string; min: number; preview: boolean };
 
 const samples: Donation[] = [
   { name: 'โทนี่', amount: 500, message: 'ติดตามมานานแล้วครับ FC มาก ๆ ครับ สู้ๆ นะครับผม' },
@@ -15,8 +15,9 @@ const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(reso
 
 export default function DonationOverlay() {
   const [settings, setSettings] = useState<AlertSettings>({
-    title: 'ขอบคุณที่โดเนท!', duration: 6, theme: 'lime', tts: true, sound: true, gif: '', soundUrl: '',
+    title: 'ขอบคุณที่โดเนท!', duration: 6, theme: 'lime', tts: true, sound: true, gif: '', soundUrl: '', style: 'main', pos: 'center', min: 0, preview: false,
   });
+  const minRef = useRef(0);
   const [current, setCurrent] = useState<Donation | null>(null);
   const [visible, setVisible] = useState(false);
   const [isObs, setIsObs] = useState(false);
@@ -109,9 +110,10 @@ export default function DonationOverlay() {
     setCurrent(null);
     playing.current = false;
     void runNext();
-  }, [playEffect, speak]);
+  }, [playEffect, speak, settings.duration]);
 
   const enqueue = useCallback((donation: Donation) => {
+    if ((donation.amount || 0) < minRef.current) return;
     queue.current.push(donation);
     void runNext();
   }, [runNext]);
@@ -126,7 +128,12 @@ export default function DonationOverlay() {
       sound: params.get('sound') !== '0',
       gif: params.get('gif') || '',
       soundUrl: params.get('soundUrl') || '',
+      style: params.get('style') || 'main',
+      pos: params.get('pos') === 'top' ? 'top' : 'center',
+      min: Number(params.get('min')) || 0,
+      preview: params.get('preview') === '1',
     });
+    minRef.current = Number(params.get('min')) || 0;
     setIsObs(Boolean((window as Window & { obsstudio?: unknown }).obsstudio));
     const receive = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
@@ -147,17 +154,20 @@ export default function DonationOverlay() {
   const test = () => enqueue(samples[Math.floor(Math.random() * samples.length)]);
 
   return (
-    <main className={`donation-overlay theme-${settings.theme}`}>
+    <main className={`donation-overlay theme-${settings.theme} style-${settings.style} pos-${settings.pos}`}>
       <div className={`donation-alert ${visible ? 'is-visible' : ''}`}>
         {settings.gif && <img className="donation-alert-gif" src={settings.gif} alt="" />}
-        <div className="donation-alert-title">
-          <span className="donation-alert-name">{current?.name || 'ผู้สนับสนุน'}</span>
-          {' ส่งมา '}
-          <span className="donation-alert-amount">{(current?.amount || 0).toLocaleString('th-TH')}฿</span>
+        {settings.style === 'chat' && <div className="chat-avatar">{(current?.name || 'ผ').slice(0, 1)}</div>}
+        <div className="donation-alert-body">
+          <div className="donation-alert-title">
+            <span className="donation-alert-name">{current?.name || 'ผู้สนับสนุน'}</span>
+            <span className="donation-alert-verb">{' ส่งมา '}</span>
+            <span className="donation-alert-amount">{(current?.amount || 0).toLocaleString('th-TH')}฿</span>
+          </div>
+          {current?.message?.trim() && <div className="donation-alert-message">{current.message}</div>}
         </div>
-        {current?.message?.trim() && <div className="donation-alert-message">{current.message}</div>}
       </div>
-      {!isObs && <button className="donation-alert-test" onClick={test}>🔔 ทดสอบ Alert + เสียง</button>}
+      {!isObs && !settings.preview && <button className="donation-alert-test" onClick={test}>🔔 ทดสอบ Alert + เสียง</button>}
       <style jsx>{`
         :global(html),:global(body){background:transparent!important;background-color:transparent!important;overflow:hidden;width:100%;height:100%}.donation-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent;overflow:hidden;pointer-events:none}
         .donation-alert{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:900px;opacity:0;transform:scale(.7);transition:opacity .4s ease,transform .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
@@ -168,6 +178,30 @@ export default function DonationOverlay() {
         .donation-alert-amount{color:#38bdf8}
         .donation-alert-message{margin-top:8px;font-size:32px;font-weight:700;line-height:1.3;color:#fff;background:transparent;border:0;-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:0 3px 10px rgba(0,0,0,.9);overflow-wrap:anywhere}
         .theme-purple .donation-alert-amount{color:#c084fc}.theme-blue .donation-alert-amount{color:#38bdf8}.theme-pink .donation-alert-amount{color:#f9a8d4}
+
+        .pos-top{align-items:flex-start}
+        .style-row .donation-alert{flex-direction:row;align-items:center;justify-content:center;gap:16px;text-align:left}
+        .style-row .donation-alert-gif{margin:0;width:110px;height:110px}
+        .style-row .donation-alert-title{font-size:40px}.style-row .donation-alert-message{font-size:26px}
+        .style-notification .donation-alert{flex-direction:row;align-items:center;gap:14px;text-align:left;max-width:520px;background:rgba(15,17,28,.92);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:16px 20px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+        .style-notification .donation-alert-gif{width:64px;height:64px;margin:0}
+        .style-notification .donation-alert-title{font-size:24px;-webkit-text-stroke:0;text-shadow:none}
+        .style-notification .donation-alert-message{font-size:18px;font-weight:500;-webkit-text-stroke:0;text-shadow:none;color:#d6d9e6}
+        .style-lower{align-items:flex-end}
+        .style-lower .donation-alert{flex-direction:row;align-items:center;gap:16px;text-align:left;max-width:760px;background:linear-gradient(90deg,rgba(15,17,28,.95),rgba(15,17,28,.7));border-left:6px solid #38bdf8;border-radius:10px;padding:14px 22px;transform:translateY(40px)}
+        .style-lower .donation-alert.is-visible{transform:translateY(0)}
+        .style-lower .donation-alert-gif{width:72px;height:72px;margin:0}
+        .style-lower .donation-alert-title{font-size:28px;-webkit-text-stroke:0;text-shadow:none}
+        .style-lower .donation-alert-message{font-size:20px;font-weight:500;-webkit-text-stroke:0;text-shadow:none;color:#d6d9e6}
+        .style-chat .donation-alert{flex-direction:row;align-items:flex-start;gap:12px;text-align:left;max-width:560px}
+        .chat-avatar{flex:none;width:52px;height:52px;border-radius:50%;background:#2563eb;color:#fff;font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
+        .style-chat .donation-alert-body{background:rgba(255,255,255,.95);border-radius:4px 20px 20px 20px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+        .style-chat .donation-alert-title{font-size:20px;-webkit-text-stroke:0;text-shadow:none;color:#111}
+        .style-chat .donation-alert-message{font-size:20px;font-weight:500;-webkit-text-stroke:0;text-shadow:none;color:#222;margin-top:4px}
+        .style-big .donation-alert-title{display:flex;flex-direction:column;align-items:center;font-size:28px}
+        .style-big .donation-alert-amount{order:-1;font-size:110px;line-height:1;-webkit-text-stroke:4px #000}
+        .style-big .donation-alert-verb{display:none}
+        .style-big .donation-alert-message{font-size:26px}
         .donation-alert-test{position:fixed;right:24px;bottom:24px;pointer-events:auto;border:0;border-radius:12px;padding:12px 20px;background:#2563eb;color:white;font-size:16px;font-weight:800;box-shadow:0 6px 16px #2563eb55}
         @media(max-width:600px){.donation-alert-title{font-size:32px;-webkit-text-stroke:2px #000}.donation-alert-message{font-size:22px;-webkit-text-stroke:1.5px #000}}
       `}</style>

@@ -33,10 +33,10 @@ export default function DonationOverlay() {
       if (audio.current.state === 'suspended') await audio.current.resume();
       const ctx = audio.current;
       const now = ctx.currentTime;
-      [[987.77, 0, 0.3], [1318.51, 0.12, 0.6]].forEach(([frequency, offset, length]) => {
+      [[1046.5, 0, 0.4], [1318.51, 0.12, 0.4]].forEach(([frequency, offset, length]) => {
         const oscillator = ctx.createOscillator();
         const gain = ctx.createGain();
-        oscillator.type = 'triangle';
+        oscillator.type = 'sine';
         oscillator.frequency.setValueAtTime(frequency, now + offset);
         gain.gain.setValueAtTime(0.3, now + offset);
         gain.gain.exponentialRampToValueAtTime(0.001, now + offset + length);
@@ -45,7 +45,7 @@ export default function DonationOverlay() {
         oscillator.start(now + offset);
         oscillator.stop(now + offset + length);
       });
-      await wait(650);
+      await wait(600);
     } catch { /* Audio may be blocked by browser autoplay policy. */ }
   }, []);
 
@@ -81,12 +81,14 @@ export default function DonationOverlay() {
     );
     if (thaiVoice) speech.voice = thaiVoice;
     speech.lang = 'th-TH';
-    speech.rate = 1;
+    speech.rate = 0.95;
     speech.pitch = 1.05;
     speech.volume = 1;
     let finished = false;
-    const done = () => { if (!finished) { finished = true; window.clearTimeout(fallback); resolve(); } };
-    const fallback = window.setTimeout(done, Math.max(5000, speech.text.length * 180));
+    let hasStarted = false;
+    const done = () => { if (!finished) { finished = true; window.clearTimeout(fallback); window.clearInterval(checkSpeakingInterval); resolve(); } };
+    const checkSpeakingInterval = window.setInterval(() => { if (synth.speaking) hasStarted = true; else if (hasStarted) done(); }, 300);
+    const fallback = window.setTimeout(done, Math.max(10000, speech.text.length * 250));
     speech.onend = done;
     speech.onerror = done;
     synth.cancel();
@@ -157,17 +159,17 @@ export default function DonationOverlay() {
       </div>
       {!isObs && <button className="donation-alert-test" onClick={test}>🔔 ทดสอบ Alert + เสียง</button>}
       <style jsx>{`
-        .donation-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent;overflow:hidden;pointer-events:none}
+        :global(html),:global(body){background:transparent!important;background-color:transparent!important;overflow:hidden;width:100%;height:100%}.donation-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent;overflow:hidden;pointer-events:none}
         .donation-alert{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:900px;opacity:0;transform:scale(.7);transition:opacity .4s ease,transform .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
         .donation-alert.is-visible{opacity:1;transform:scale(1)}
         .donation-alert-gif{width:140px;height:140px;object-fit:contain;margin-bottom:8px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.7))}
-        .donation-alert-title{font-size:clamp(32px,5.2vw,58px);font-weight:900;line-height:1.2;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:0 4px 10px rgba(0,0,0,.85);overflow-wrap:anywhere}
+        .donation-alert-title{font-size:48px;font-weight:800;line-height:1.2;color:#fff;-webkit-text-stroke:2.5px #000;paint-order:stroke fill;text-shadow:0 4px 12px rgba(0,0,0,.9);overflow-wrap:anywhere}
         .donation-alert-name{color:#f59e0b}
         .donation-alert-amount{color:#38bdf8}
-        .donation-alert-message{margin-top:8px;font-size:clamp(20px,3.4vw,38px);font-weight:800;line-height:1.3;color:#fff;-webkit-text-stroke:1.5px #000;paint-order:stroke fill;text-shadow:0 3px 8px rgba(0,0,0,.85);overflow-wrap:anywhere}
+        .donation-alert-message{margin-top:8px;font-size:32px;font-weight:700;line-height:1.3;color:#fff;background:transparent;border:0;-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:0 3px 10px rgba(0,0,0,.9);overflow-wrap:anywhere}
         .theme-purple .donation-alert-amount{color:#c084fc}.theme-blue .donation-alert-amount{color:#38bdf8}.theme-pink .donation-alert-amount{color:#f9a8d4}
         .donation-alert-test{position:fixed;right:24px;bottom:24px;pointer-events:auto;border:0;border-radius:12px;padding:12px 20px;background:#2563eb;color:white;font-size:16px;font-weight:800;box-shadow:0 6px 16px #2563eb55}
-        @media(max-width:600px){.donation-alert-title{-webkit-text-stroke:1.5px #000}.donation-alert-message{-webkit-text-stroke:1px #000}}
+        @media(max-width:600px){.donation-alert-title{font-size:32px;-webkit-text-stroke:2px #000}.donation-alert-message{font-size:22px;-webkit-text-stroke:1.5px #000}}
       `}</style>
     </main>
   );

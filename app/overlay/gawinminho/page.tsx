@@ -54,7 +54,7 @@ export default function DonationOverlay() {
       });
       await wait(1850);
     } catch { /* Audio may be blocked by browser autoplay policy. */ }
-  }, []);
+  }, [settings.soundVolume]);
 
   const playEffect = useCallback(async () => {
     if (!settings.sound) return;

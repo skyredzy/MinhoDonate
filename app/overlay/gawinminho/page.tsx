@@ -104,90 +104,48 @@ export default function DonationOverlay() {
   }, []);
 
   const speak = useCallback(async (donation: Donation) => {
-    if (!settings.tts) return;
-
-    // Read the donor, amount and message together. Still read a donation when
-    // the donor leaves the message empty.
+    if (!settings.tts || !('speechSynthesis' in window)) return;
     const donorName = (donation.name || 'ผู้สนับสนุน').trim();
     const amount = Math.max(0, Number(donation.amount) || 0);
     const message = (donation.message || '').trim();
-    const speechText = [
-      'ขอบคุณ',
-      donorName,
-      'โดเนท',
-      amount.toLocaleString('th-TH'),
-      'บาท',
-      message,
-    ].filter(Boolean).join(' ');
-    if (!speechText.trim()) return;
-
-    if (!('speechSynthesis' in window)) {
-      await speakWithAudio(speechText);
-      return;
-    }
-
+    const speechText = ['ขอบคุณ', donorName, 'โดเนท', amount.toLocaleString('th-TH'), 'บาท', message].filter(Boolean).join(' ');
     const synth = window.speechSynthesis;
     const voices = await loadVoices();
-    const thaiVoices = voices.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith('th'));
-    const thaiVoice = thaiVoices.find(v => /premwadee|pattara|google|siri|female|หญิง/i.test(v.name)) || thaiVoices[0];
-
-    // Use the browser's Thai voice when available. If not, use the audio fallback.
-    if (!thaiVoice) {
-      await speakWithAudio(speechText);
-      return;
-    }
-
+    const thaiVoice = voices.find(v => v.lang.toLowerCase().replace('_', '-').startsWith('th'));
     await new Promise<void>(resolve => {
       const speech = new SpeechSynthesisUtterance(speechText);
       utteranceRef.current = speech;
-      speech.voice = thaiVoice;
-      speech.lang = thaiVoice.lang || 'th-TH';
-      speech.rate = 0.95;
-      speech.pitch = 1.05;
+      speech.lang = 'th-TH';
+      if (thaiVoice) speech.voice = thaiVoice;
+      speech.rate = 0.92;
+      speech.pitch = 1;
       speech.volume = 1;
-
       let finished = false;
       let started = false;
       let fallbackTimer = 0;
-      let startTimer = 0;
       const finish = () => {
         if (finished) return;
         finished = true;
         window.clearTimeout(fallbackTimer);
-        window.clearTimeout(startTimer);
         utteranceRef.current = null;
         resolve();
       };
-
       speech.onstart = () => { started = true; };
       speech.onend = finish;
       speech.onerror = () => {
-        // If the browser voice fails before speaking, try the Thai audio fallback.
-        if (!started) {
-          void speakWithAudio(speechText).finally(finish);
-        } else {
-          finish();
-        }
+        if (!started) void speakWithAudio(speechText).finally(finish);
+        else finish();
       };
-
       fallbackTimer = window.setTimeout(() => {
         if (!started) {
           synth.cancel();
           void speakWithAudio(speechText).finally(finish);
-        } else {
-          finish();
-        }
-      }, Math.max(15000, speechText.length * 350));
-
+        } else finish();
+      }, 8000);
       synth.cancel();
       synth.resume();
-      startTimer = window.setTimeout(() => {
-        try {
-          synth.speak(speech);
-        } catch {
-          void speakWithAudio(speechText).finally(finish);
-        }
-      }, 150);
+      try { synth.speak(speech); }
+      catch { void speakWithAudio(speechText).finally(finish); }
     });
   }, [settings.tts, loadVoices, speakWithAudio]);
 
@@ -304,7 +262,7 @@ export default function DonationOverlay() {
         </div>
       </div>
       {!audioUnlocked && <button className="donation-alert-test" onClick={unlockAudio}>🔊 คลิกเพื่อเปิดเสียงแจ้งเตือน</button>}
-      {audioUnlocked && !isObs && !settings.preview && <button className="donation-alert-test" onClick={test}>🔔 ทดสอบ Alert + เสียง</button>}
+      {audioUnlocked && <button className="donation-alert-test" onClick={test}>🔔 ทดสอบ Alert + เสียง</button>}
       <style jsx>{`
         :global(html),:global(body){background:transparent!important;background-color:transparent!important;overflow:hidden;width:100%;height:100%}.donation-overlay{font-family:'Kanit',sans-serif;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent;overflow:hidden;pointer-events:none}
         .donation-alert{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:900px;opacity:0;transform:scale(.7);transition:opacity .4s ease,transform .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none}

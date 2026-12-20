@@ -437,3 +437,20 @@ body,.public-page,.admin-app{font-weight:600;-webkit-font-smoothing:antialiased}
  .widget-builder-app .copy-field{flex-direction:column}
  .widget-builder-app .copy-field button{width:100%}
 }
+
+
+/* Sidebar navigation repair: prevent Thai labels from collapsing into one character per line */
+.admin-sidebar{width:248px;flex:0 0 248px;min-width:248px}
+.admin-nav{width:100%;min-width:0}
+.admin-nav button{width:100%;min-width:0;display:flex;align-items:center;gap:11px}
+.admin-nav button>span{flex:0 0 auto}
+.admin-nav button .nav-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;width:18px;min-width:18px;text-align:center}
+.admin-nav button .nav-label{display:block;flex:1 1 auto;width:auto;min-width:0;max-width:none;text-align:left;font-size:11px;line-height:1.4;white-space:normal;word-break:normal;overflow-wrap:break-word}
+.admin-nav button .nav-mobile-label{display:none}
+.admin-nav button i{flex:0 0 5px;margin-left:auto}
+@media(max-width:620px){
+ .admin-sidebar{width:100%;min-width:0;flex:0 0 auto}
+ .admin-nav button .nav-icon{flex:0 0 auto;width:auto;min-width:0}
+ .admin-nav button .nav-label{display:none}
+ .admin-nav button .nav-mobile-label{display:block;flex:0 1 auto;width:auto;min-width:0;max-width:100%;font-size:8px;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:anywhere}
+}

@@ -157,3 +157,69 @@ body,.public-page,.admin-app{font-weight:600;-webkit-font-smoothing:antialiased}
 }
 
 .payment-qr-image{display:block;width:min(100%,280px);height:auto;margin:18px auto 10px;border:1px solid #e6e9ed;border-radius:10px;padding:10px;background:#fff}.payment-qr-amount{text-align:center;font-size:18px!important;font-weight:800;color:#29351f!important;margin:8px 0!important}.donate-submit:disabled{opacity:.65;cursor:wait}
+
+
+/* MinhoDonate visual polish — creator-first premium finish */
+:root{--md-ink:#20271f;--md-muted:#788273;--md-lime:#c8f477;--md-line:#e8ecdf}
+.public-page{background:radial-gradient(ellipse at 50% -12%,#e8f4d6 0%,#f6f8f3 42%,#f5f6f8 100%);color:var(--md-ink)}
+.public-topbar{height:70px;border-bottom:1px solid #e8ecdf;background:#ffffffd9;backdrop-filter:blur(16px)}
+.public-brand{font-size:11px;letter-spacing:1.55px;color:#273222}
+.brand-symbol{width:31px;height:31px;border-radius:10px;background:linear-gradient(145deg,#d9ffa0,#9fd34d);box-shadow:0 5px 14px #9fcf5a3b;color:#26351a}
+.secure-label{color:#7e8976;font-weight:700;letter-spacing:1.2px}
+.secure-label i{background:#8bc85a;box-shadow:0 0 0 4px #8bc85a20}
+.donate-layout{max-width:1080px;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:22px;margin-top:36px;margin-bottom:42px;align-items:stretch}
+.creator-panel,.donation-form-card{border:1px solid #e5eadf;border-radius:18px;background:#fff;box-shadow:0 16px 44px #31421a0b;overflow:hidden}
+.creator-cover-art{height:205px;position:relative;overflow:hidden;background:radial-gradient(circle at 72% 24%,#e5ffb6 0 7%,transparent 7.5%),radial-gradient(circle at 74% 28%,#b6e76c 0 18%,transparent 18.5%),linear-gradient(135deg,#24321e 0%,#40572b 48%,#7eaa4b 100%)}
+.creator-cover-art:before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 20%,#ffffff0b 20.2% 20.6%,transparent 20.8% 52%,#ffffff0b 52.2% 52.6%,transparent 52.8%),radial-gradient(circle at 12% 100%,#d7f79b24,transparent 35%);background-size:42px 42px,auto}
+.creator-cover-art:after{content:"";position:absolute;width:250px;height:250px;border:1px solid #ffffff22;border-radius:50%;right:-30px;top:-100px;box-shadow:0 0 0 22px #ffffff08,0 0 0 48px #ffffff06}
+.cover-tag{position:absolute;left:23px;top:22px;z-index:1;color:#e5f8c9;background:#ffffff15;border:1px solid #ffffff25;border-radius:30px;padding:7px 11px;font:700 8px Manrope;letter-spacing:1.5px}
+.cover-orbit{position:absolute;right:35px;bottom:2px;color:#efffd4;font:900 104px Manrope;letter-spacing:-10px;opacity:.82;text-shadow:0 8px 28px #17240c55;transform:rotate(-8deg)}
+.creator-identity{padding:0 25px 22px;display:flex;align-items:flex-end;gap:15px;margin-top:-38px;position:relative;z-index:2}
+.creator-avatar{width:82px;height:82px;flex:0 0 82px;border:5px solid #fff;border-radius:24px;background:linear-gradient(145deg,#e1ffad,#a3d65a);box-shadow:0 7px 18px #26371922;color:#26351a;font:900 23px Manrope}
+.creator-name-wrap{padding-bottom:4px}
+.online{display:inline-flex;align-items:center;gap:6px;font:700 8px Manrope;letter-spacing:1.2px;color:#679442;background:#f2f8e9;padding:5px 8px;border-radius:20px}
+.online i{width:5px;height:5px;border-radius:50%;background:#83c75c;box-shadow:0 0 0 3px #83c75c20}
+.creator-name-wrap h1{font:800 27px Manrope,'IBM Plex Sans Thai';letter-spacing:-.9px;color:#242d20;margin:7px 0 3px}
+.creator-name-wrap p{font-size:11px;color:#84907d;margin:0}
+.creator-stats{margin:0 25px 17px;padding:15px 16px;border:1px solid #edf1e7;border-radius:11px;background:linear-gradient(110deg,#f8fbf3,#fff);display:flex;align-items:center;justify-content:space-between}
+.creator-stats b{font-size:8px;letter-spacing:1.4px;color:#71825e}
+.creator-stats span{font-size:11px;color:#889381}
+.heart-mark{font-size:29px!important;color:#91b75c!important}
+.creator-socials{padding:15px 25px;border-top:1px solid #edf0e9;color:#99a391}
+.donation-form-card{padding:29px 31px}
+.form-heading{border-bottom-color:#edf0e9;padding-bottom:19px;margin-bottom:20px}
+.form-heading h2{font-size:20px;font-weight:800;letter-spacing:-.35px}
+.section-kicker{color:#83a653}
+.thb-pill{background:#f3f8e9;border-color:#e4edd6;color:#617b40;border-radius:30px;padding:8px 12px}
+.donation-fields{gap:19px}
+.field-block>label,.field-label label{font-size:12px;color:#343e30}
+.field-label>span{font-size:10px;color:#9ba595}
+.preset{height:46px;border-radius:9px;border-color:#e7ebdf;background:#fcfdfb;transition:transform .15s,border-color .15s,background .15s}
+.preset:hover{transform:translateY(-1px);border-color:#badb8d}
+.preset.active{background:linear-gradient(145deg,#f6fce9,#edf8dc);border-color:#9fce61;color:#4f7629;box-shadow:inset 0 0 0 1px #9fce61}
+.custom-amount{height:45px;border-radius:9px;background:#fcfdfb;border-color:#e7ebdf}
+.donation-fields input:not([type=checkbox]),.donation-fields textarea{border-radius:9px;border-color:#e7ebdf;background:#fcfdfb;font-size:12px}
+.donation-fields input:focus,.donation-fields textarea:focus,.custom-amount:focus-within{border-color:#9fcf62;box-shadow:0 0 0 3px #a9d76c20}
+.donation-fields textarea{min-height:84px}
+.alert-option{border-color:#e8eddf;border-radius:10px;background:#fcfdfb;padding:12px}
+.payment-option{border-color:#e7ebdf;border-radius:10px;padding:12px 13px;transition:all .15s}
+.payment-option:hover{border-color:#c4dda1;background:#fbfdf7}
+.payment-option.selected{border-color:#a5d36a;background:linear-gradient(110deg,#f6fbea,#fff)}
+.payment-icon{border-radius:9px;background:#f0f5e8;color:#688e3e}
+.donate-submit{height:53px;border-radius:10px;background:linear-gradient(105deg,#c9f47c,#a8db58);box-shadow:0 7px 18px #8ebd4b30;font-size:13px;transition:transform .15s,box-shadow .15s}
+.donate-submit:hover{transform:translateY(-1px);box-shadow:0 10px 22px #8ebd4b3d}
+.payment-footnote{line-height:1.6;color:#9aa394}
+.public-footer{border-top-color:#e5eadd}
+.info-modal{border:1px solid #e7eddf;border-radius:18px;box-shadow:0 25px 90px #101b0c38;padding:30px}
+.modal-action{border-radius:9px;background:linear-gradient(105deg,#c9f47c,#a8db58)}
+.payment-qr-image{box-shadow:0 5px 20px #0000000d}
+.admin-app{background:radial-gradient(ellipse at 70% 0%,#f0f5e8 0%,#f6f7f8 40%,#f5f6f8 100%)}
+.admin-sidebar{box-shadow:5px 0 25px #28351a05}
+.admin-logo .brand-symbol{border-radius:10px}
+.admin-profile{background:linear-gradient(120deg,#f7faef,#f5f7f4);border-color:#e8eddf}
+.admin-topbar{background:#ffffffed;backdrop-filter:blur(12px)}
+.channel-provider-card,.metric-card{border-radius:13px;border-color:#e7ebdf;box-shadow:0 8px 24px #26371908}
+.prototype-warning{border-radius:11px}
+.solid-small{border-radius:8px;background:linear-gradient(105deg,#d0f58d,#a9dc5c)}
+@media(max-width:850px){.donate-layout{grid-template-columns:1fr;max-width:620px;margin-top:20px}.creator-cover-art{height:165px}}
+@media(max-width:620px){.public-topbar{height:60px}.donate-layout{width:calc(100% - 20px);margin:13px auto 25px;gap:13px}.creator-cover-art{height:135px}.creator-identity{padding:0 17px 18px;gap:12px}.creator-avatar{width:68px;height:68px;flex-basis:68px;border-radius:19px}.creator-name-wrap h1{font-size:22px}.creator-name-wrap p{font-size:9px}.creator-stats{margin:0 17px 14px;padding:12px}.creator-socials{padding:13px 17px}.donation-form-card{padding:21px 16px;border-radius:15px}.form-heading h2{font-size:17px}.donation-fields{gap:17px}.preset{height:43px}.payment-option{padding:11px}.public-footer{gap:8px;flex-wrap:wrap}.public-footer>span{order:3;width:100%;text-align:center}.info-modal{padding:25px 20px}}

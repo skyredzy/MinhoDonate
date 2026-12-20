@@ -157,13 +157,13 @@ export default function Dashboard() {
   });
   const title = activeItem ? activeItem.label : 'ภาพรวม';
   return (
-    <main className="admin-app">
+    <main className={`admin-app ${active === 'alert' ? 'widget-builder-app' : ''}`}>
     <aside className="admin-sidebar"><a href="/" className="admin-logo"><span className="brand-symbol">M</span><span>MINHODONATE<small>CREATOR CENTER</small></span></a>
       <div className="admin-profile"><div className="admin-avatar">GM</div><div><b>GawinMinho</b><small>Creator account</small></div><span className="profile-dots">•••</span></div>
       <div className="sidebar-label">WORKSPACE</div><nav className="admin-nav">{navItems.map(n=><button key={n.id} onClick={()=>setActive(n.id)} className={active===n.id?'current':''}><span className="nav-icon">{n.icon}</span><span className="nav-label">{n.label}</span><span className="nav-mobile-label">{n.mobileLabel}</span>{active===n.id&&<i/>}</button>)}</nav>
       <div className="sidebar-bottom"><a href="/gawinminho" target="_blank">↗ ดูหน้าโดเนทสาธารณะ</a><div className="sidebar-version">MINHODONATE <span>v0.2 PREVIEW</span></div></div>
     </aside>
-    <section className="admin-main"><header className="admin-topbar"><div><span className="breadcrumb">DASHBOARD /</span> {title}</div><div className="admin-top-right"><span className="admin-status"><i/> ระบบตัวอย่าง</span><div className="mini-avatar">GM</div></div></header>
+    <section className="admin-main"><header className="admin-topbar"><a className="builder-brand" href="/dashboard"><span className="brand-symbol">M</span><span>minho<small>donate</small></span></a><nav className="builder-top-nav"><a href="/dashboard">⌂ <span>หน้าหลัก</span></a><a href="/dashboard">▤ <span>แผน</span></a><a href="/gawinminho" target="_blank">◎ <span>หน้าโดเนท</span></a><a href="/dashboard">▣ <span>ร้านค้า</span></a><a href="/dashboard">เพิ่มเติม⌄</a></nav><div className="admin-top-right"><div className="mini-avatar">GM</div><span className="admin-status"><i/> ออนไลน์</span></div></header>
       <div className="admin-content"><div className="page-title-row"><div><span className="section-kicker">CREATOR DASHBOARD</span><h1>{title}</h1><p>จัดการระบบโดเนทและการรับเงินของช่อง GawinMinho</p></div><a className="preview-link" href="/gawinminho" target="_blank">เปิดหน้าโดเนท ↗</a></div>
         <div className="prototype-warning"><span>ⓘ</span><div><b>โหมดตัวอย่าง — ยังไม่มีการบันทึกข้อมูลจริง</b><p>การตั้งค่าที่เปลี่ยนในหน้านี้จะอยู่ชั่วคราวในเบราว์เซอร์เท่านั้น ยังไม่เชื่อมต่อระบบล็อกอิน ฐานข้อมูล หรือผู้ให้บริการชำระเงินจริง</p></div></div>
         {active==='channel' && <><div className="admin-section-heading"><div><h2>จัดการช่องทางการโดเนท</h2><p>เชื่อมต่อและเปิด / ปิดช่องทางที่ต้องการให้ผู้ชมใช้สนับสนุน</p></div><span className="count-pill">3 CHANNELS</span></div>

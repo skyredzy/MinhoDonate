@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Donation = { name?: string; amount?: number; message?: string; gif?: string };
-type AlertSettings = { title: string; duration: number; theme: string; tts: boolean; sound: boolean; gif: string; soundUrl: string; style: string; pos: string; min: number; preview: boolean };
+type AlertSettings = { title: string; duration: number; theme: string; tts: boolean; voice: string; sound: boolean; gif: string; soundUrl: string; style: string; pos: string; min: number; preview: boolean };
 
 const samples: Donation[] = [
   { name: 'โทนี่', amount: 500, message: 'ติดตามมานานแล้วครับ FC มาก ๆ ครับ สู้ๆ นะครับผม' },
@@ -15,7 +15,7 @@ const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(reso
 
 export default function DonationOverlay() {
   const [settings, setSettings] = useState<AlertSettings>({
-    title: 'ขอบคุณที่โดเนท!', duration: 6, theme: 'lime', tts: true, sound: true, gif: '', soundUrl: '', style: 'main', pos: 'center', min: 0, preview: false,
+    title: 'ขอบคุณที่โดเนท!', duration: 6, theme: 'lime', tts: true, voice: 'premwadee', sound: true, gif: '', soundUrl: '', style: 'main', pos: 'center', min: 0, preview: false,
   });
   const minRef = useRef(0);
   const [current, setCurrent] = useState<Donation | null>(null);
@@ -77,77 +77,38 @@ export default function DonationOverlay() {
     await playCoinChime();
   }, [playCoinChime, settings.sound, settings.soundUrl]);
 
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-
-  const loadVoices = useCallback(() => new Promise<SpeechSynthesisVoice[]>(resolve => {
-    const synth = window.speechSynthesis;
-    const now = synth.getVoices();
-    if (now.length) return resolve(now);
-    const timer = window.setTimeout(() => resolve(synth.getVoices()), 2000);
-    synth.addEventListener('voiceschanged', () => { window.clearTimeout(timer); resolve(synth.getVoices()); }, { once: true });
-  }), []);
-
-  // Fallback when the device has no Thai voice installed: stream Thai speech as audio.
-  const speakWithAudio = useCallback(async (text: string) => {
-    const chunks = text.match(/[\s\S]{1,150}/g) || [];
-    for (const chunk of chunks) {
-      await new Promise<void>(resolve => {
-        const player = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=th&q=' + encodeURIComponent(chunk));
-        const timer = window.setTimeout(resolve, 15000);
-        const finish = () => { window.clearTimeout(timer); resolve(); };
-        player.onended = finish;
-        player.onerror = finish;
-        const result = player.play();
-        if (result) result.catch(finish);
-      });
-    }
-  }, []);
-
   const speak = useCallback(async (donation: Donation) => {
-    if (!settings.tts || !('speechSynthesis' in window)) return;
+    if (!settings.tts) return;
     const donorName = (donation.name || 'ผู้สนับสนุน').trim();
     const amount = Math.max(0, Number(donation.amount) || 0);
     const message = (donation.message || '').trim();
     const speechText = ['ขอบคุณ', donorName, 'โดเนท', amount.toLocaleString('th-TH'), 'บาท', message].filter(Boolean).join(' ');
-    const synth = window.speechSynthesis;
-    const voices = await loadVoices();
-    const thaiVoice = voices.find(v => v.lang.toLowerCase().replace('_', '-').startsWith('th'));
+    const url = '/api/tts?text=' + encodeURIComponent(speechText) + '&voice=' + encodeURIComponent(settings.voice || 'premwadee');
     await new Promise<void>(resolve => {
-      const speech = new SpeechSynthesisUtterance(speechText);
-      utteranceRef.current = speech;
-      speech.lang = 'th-TH';
-      if (thaiVoice) speech.voice = thaiVoice;
-      speech.rate = 0.92;
-      speech.pitch = 1;
-      speech.volume = 1;
+      const player = new Audio(url);
+      player.preload = 'auto';
+      player.volume = 1;
       let finished = false;
-      let started = false;
-      let fallbackTimer = 0;
       const finish = () => {
         if (finished) return;
         finished = true;
-        window.clearTimeout(fallbackTimer);
-        utteranceRef.current = null;
+        window.clearTimeout(timer);
+        player.onended = null;
+        player.onerror = null;
         resolve();
       };
-      speech.onstart = () => { started = true; };
-      speech.onend = finish;
-      speech.onerror = () => {
-        if (!started) void speakWithAudio(speechText).finally(finish);
-        else finish();
+      const timer = window.setTimeout(finish, 45000);
+      player.onended = finish;
+      player.onerror = () => {
+        console.error('Donation TTS audio failed to load or play:', url);
+        finish();
       };
-      fallbackTimer = window.setTimeout(() => {
-        if (!started) {
-          synth.cancel();
-          void speakWithAudio(speechText).finally(finish);
-        } else finish();
-      }, 8000);
-      synth.cancel();
-      synth.resume();
-      try { synth.speak(speech); }
-      catch { void speakWithAudio(speechText).finally(finish); }
+      player.play().catch(error => {
+        console.error('Donation TTS playback was blocked:', error);
+        finish();
+      });
     });
-  }, [settings.tts, loadVoices, speakWithAudio]);
+  }, [settings.tts, settings.voice]);
 
   const countUp = useCallback((target: number) => {
     const startedAt = performance.now();
@@ -190,6 +151,7 @@ export default function DonationOverlay() {
       duration: Number(params.get('duration')) || 6,
       theme: params.get('theme') || 'lime',
       tts: params.get('tts') !== '0',
+      voice: ['premwadee', 'niwat', 'siri'].includes(params.get('voice') || '') ? (params.get('voice') as string) : 'premwadee',
       sound: params.get('sound') !== '0',
       gif: params.get('gif') || '',
       soundUrl: params.get('soundUrl') || '',
@@ -210,7 +172,6 @@ export default function DonationOverlay() {
     return () => {
       window.removeEventListener('message', receive);
       channel?.close();
-      window.speechSynthesis?.cancel();
       effectAudio.current?.pause();
       void audio.current?.close();
     };

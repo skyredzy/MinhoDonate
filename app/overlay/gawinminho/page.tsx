@@ -18,6 +18,7 @@ export default function DonationOverlay() {
   const [current, setCurrent] = useState<Donation | null>(null);
   const [visible, setVisible] = useState(false);
   const [testMode, setTestMode] = useState(false);
+  const [isObs, setIsObs] = useState(false);
   const queue = useRef<Donation[]>([]);
   const playing = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -85,6 +86,7 @@ export default function DonationOverlay() {
   }, [runNext]);
 
   useEffect(() => {
+    setIsObs(Boolean((window as typeof window & { obsstudio?: unknown }).obsstudio));
     const params = new URLSearchParams(window.location.search);
     setSettings({
       title: params.get('title') || 'ขอบคุณที่โดเนท!',
@@ -133,7 +135,7 @@ export default function DonationOverlay() {
         <div key={current ? `${current.name}-${current.amount}-${visible}` : 'empty'} className="md-alert-progress" style={{ animationDuration: `${settings.duration}s` }} />
       </section>
     </div>
-    {!((window as typeof window & { obsstudio?: unknown }).obsstudio) && <button className="md-alert-test" onClick={testDonate}>🔔 ทดสอบ Alert</button>}
+    {!isObs && <button className="md-alert-test" onClick={testDonate}>🔔 ทดสอบ Alert</button>}
     {testMode && <span className="md-alert-test-hint">MINHODONATE · TEST MODE</span>}
     <style jsx global>{`
       html,body{margin:0!important;width:100%;height:100%;overflow:hidden!important;background:transparent!important}

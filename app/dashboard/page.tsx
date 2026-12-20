@@ -106,7 +106,7 @@ export default function Dashboard() {
 
   function readLocalFile(file: File, kind: 'image' | 'audio', callback: (data: string) => void) {
     setUploadError('');
-    const allowed = kind === 'image' ? /^image\\/(png|jpeg|gif|webp)$/ : /^audio\\/(mpeg|mp3|wav|x-wav|ogg|webm)$/;
+    const allowed = kind === 'image' ? /^image\/(png|jpeg|gif|webp)$/ : /^audio\/(mpeg|mp3|wav|x-wav|ogg|webm)$/;
     if (!allowed.test(file.type)) { setUploadError(kind === 'image' ? 'รองรับ PNG, JPG, GIF และ WEBP เท่านั้น' : 'รองรับ MP3, WAV, OGG และ WEBM เท่านั้น'); return; }
     if (file.size > 512 * 1024) { setUploadError('ไฟล์มีขนาดเกิน 512 KB เพื่อให้ลิงก์ OBS ใช้งานได้เสถียร กรุณาเลือกไฟล์ที่เล็กกว่านี้'); return; }
     const reader = new FileReader();

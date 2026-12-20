@@ -454,3 +454,22 @@ body,.public-page,.admin-app{font-weight:600;-webkit-font-smoothing:antialiased}
  .admin-nav button .nav-label{display:none}
  .admin-nav button .nav-mobile-label{display:block;flex:0 1 auto;width:auto;min-width:0;max-width:100%;font-size:8px;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:anywhere}
 }
+
+/* Supabase account access */
+.auth-page{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 10%,#263c29 0,transparent 35%),#101610;color:#eef2e9;font-family:'IBM Plex Sans Thai',sans-serif}
+.auth-card{width:min(100%,440px);padding:30px;background:#19221a;border:1px solid #354333;border-radius:16px;box-shadow:0 24px 80px #0005}
+.auth-brand{display:flex;align-items:center;gap:10px;color:#f0f4ea;font:800 11px Manrope;letter-spacing:1.4px;margin-bottom:35px}
+.auth-card h1{font-size:25px;margin:8px 0 4px}.auth-subtitle{font-size:11px;color:#9ba99a;margin:0 0 20px;line-height:1.7}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#111912;border-radius:8px;margin-bottom:18px}
+.auth-tabs button{border:0;background:transparent;color:#9eaa9b;padding:9px;border-radius:6px;font-size:11px}
+.auth-tabs button.active{background:#2c392a;color:#c8f47d;font-weight:700}
+.auth-card form{display:flex;flex-direction:column;gap:13px}
+.auth-card form label{display:flex;flex-direction:column;gap:6px;font-size:10px;color:#c3cdbf}
+.auth-card form input{height:42px;border:1px solid #3a4838;background:#111912;color:#f1f5ec;border-radius:7px;padding:0 11px;font-size:12px;outline:0}
+.auth-card form input:focus{border-color:#a8d95b}.auth-card form label small{font-size:9px;color:#859183}
+.auth-submit{height:44px;border:0;border-radius:7px;background:#a8d95b;color:#1b2912;font-size:12px;font-weight:800;margin-top:5px}
+.auth-submit:disabled{opacity:.6;cursor:wait}
+.auth-error,.auth-notice{font-size:10px;line-height:1.6;margin:0;padding:9px 10px;border-radius:6px}
+.auth-error{background:#3b2222;color:#ffb6a9}.auth-notice{background:#273923;color:#c7ee9c}
+.auth-foot{font-size:9px;color:#859183;text-align:center;margin:18px 0 0}.auth-foot a{color:#c4ec87}
+@media(max-width:480px){.auth-card{padding:23px 18px}}

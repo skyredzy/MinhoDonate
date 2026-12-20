@@ -27,7 +27,13 @@ export default function Dashboard() {
   const [alertSound, setAlertSound] = useState(true);
   const [testAlert, setTestAlert] = useState(false);
   const [testAmount, setTestAmount] = useState('100');
-  const toggle = (id: 'truemoney' | 'promptpay' | 'gift') => { setEnabled(previous => ({ ...previous, [id]: !previous[id] })); };
+  function toggle(id: keyof typeof enabled) {
+    setEnabled((previous) => {
+      const next = { ...previous };
+      next[id] = !next[id];
+      return next;
+    });
+  }
   const title = navItems.find(n=>n.id===active)?.label || 'ภาพรวม';
   return (
     <main className="admin-app">

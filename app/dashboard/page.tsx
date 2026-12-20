@@ -64,8 +64,8 @@ export default function Dashboard() {
         if (s.alertStyle) setAlertStyle(s.alertStyle);
         if (s.alertPos) setAlertPos(s.alertPos);
         if (s.alertMin !== undefined) setAlertMin(String(s.alertMin));
-        if (s.alertGif !== undefined) setAlertGif(s.alertGif);
-        if (s.alertSoundUrl !== undefined) setAlertSoundUrl(s.alertSoundUrl);
+        if (typeof s.alertGif === 'string' && s.alertGif.startsWith('https://')) setAlertGif(s.alertGif);
+        if (typeof s.alertSoundUrl === 'string' && s.alertSoundUrl.startsWith('https://')) setAlertSoundUrl(s.alertSoundUrl);
         if (s.alertSoundVolume !== undefined) setAlertSoundVolume(String(s.alertSoundVolume));
         if (s.alertTtsVolume !== undefined) setAlertTtsVolume(String(s.alertTtsVolume));
         if (s.alertRate !== undefined) setAlertRate(String(s.alertRate));

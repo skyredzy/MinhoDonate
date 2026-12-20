@@ -76,29 +76,61 @@ export default function DonationOverlay() {
     await playCoinChime();
   }, [playCoinChime, settings.sound, settings.soundUrl]);
 
-  const speak = useCallback((donation: Donation) => new Promise<void>(resolve => {
-    const messageText = (donation.message || '').trim();
-    if (!settings.tts || !messageText || !('speechSynthesis' in window)) return resolve();
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  const loadVoices = useCallback(() => new Promise<SpeechSynthesisVoice[]>(resolve => {
     const synth = window.speechSynthesis;
-    const voices = synth.getVoices();
-    const thaiVoice = voices.find(v => v.lang.toLowerCase().startsWith('th') && /siri|google|premwadee|female|หญิง/i.test(v.name))
-      || voices.find(v => v.lang.toLowerCase().startsWith('th'));
-    const speech = new SpeechSynthesisUtterance(messageText);
-    if (thaiVoice) speech.voice = thaiVoice;
-    speech.lang = 'th-TH';
-    speech.rate = 1;
-    speech.pitch = 1.05;
-    speech.volume = 1;
-    let finished = false;
-    let hasStarted = false;
-    const done = () => { if (!finished) { finished = true; window.clearTimeout(fallback); window.clearInterval(checkSpeakingInterval); resolve(); } };
-    const checkSpeakingInterval = window.setInterval(() => { if (synth.speaking) hasStarted = true; else if (hasStarted) done(); }, 300);
-    const fallback = window.setTimeout(done, Math.max(10000, speech.text.length * 250));
-    speech.onend = done;
-    speech.onerror = done;
-    synth.cancel();
-    synth.speak(speech);
-  }), [settings.tts]);
+    const now = synth.getVoices();
+    if (now.length) return resolve(now);
+    const timer = window.setTimeout(() => resolve(synth.getVoices()), 2000);
+    synth.addEventListener('voiceschanged', () => { window.clearTimeout(timer); resolve(synth.getVoices()); }, { once: true });
+  }), []);
+
+  // Fallback when the device has no Thai voice installed: stream Thai speech as audio.
+  const speakWithAudio = useCallback(async (text: string) => {
+    const chunks = text.match(/[\s\S]{1,150}/g) || [];
+    for (const chunk of chunks) {
+      await new Promise<void>(resolve => {
+        const player = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=th&q=' + encodeURIComponent(chunk));
+        const timer = window.setTimeout(resolve, 15000);
+        const finish = () => { window.clearTimeout(timer); resolve(); };
+        player.onended = finish;
+        player.onerror = finish;
+        const result = player.play();
+        if (result) result.catch(finish);
+      });
+    }
+  }, []);
+
+  const speak = useCallback(async (donation: Donation) => {
+    const messageText = (donation.message || '').trim();
+    if (!settings.tts || !messageText) return;
+    if (!('speechSynthesis' in window)) { await speakWithAudio(messageText); return; }
+    const synth = window.speechSynthesis;
+    const voices = await loadVoices();
+    const thaiVoices = voices.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith('th'));
+    const thaiVoice = thaiVoices.find(v => /premwadee|pattara|google|siri|female|หญิง/i.test(v.name)) || thaiVoices[0];
+    if (!thaiVoice) { await speakWithAudio(messageText); return; }
+    await new Promise<void>(resolve => {
+      const speech = new SpeechSynthesisUtterance(messageText);
+      utteranceRef.current = speech; // keep a reference: Chrome can garbage-collect it and drop the speech
+      speech.voice = thaiVoice;
+      speech.lang = thaiVoice.lang || 'th-TH';
+      speech.rate = 1;
+      speech.pitch = 1.05;
+      speech.volume = 1;
+      let finished = false;
+      let hasStarted = false;
+      const done = () => { if (!finished) { finished = true; window.clearTimeout(fallback); window.clearInterval(checkSpeakingInterval); resolve(); } };
+      const checkSpeakingInterval = window.setInterval(() => { if (synth.speaking) hasStarted = true; else if (hasStarted) done(); }, 300);
+      const fallback = window.setTimeout(done, Math.max(10000, speech.text.length * 250));
+      speech.onstart = () => { hasStarted = true; };
+      speech.onend = done;
+      speech.onerror = done;
+      synth.cancel();
+      window.setTimeout(() => { synth.resume(); synth.speak(speech); }, 120);
+    });
+  }, [settings.tts, loadVoices, speakWithAudio]);
 
   const countUp = useCallback((target: number) => {
     const startedAt = performance.now();

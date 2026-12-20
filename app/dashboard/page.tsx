@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const navItems = [
   { id: 'overview', icon: '▦', label: 'ภาพรวม', mobileLabel: 'สรุป' },
@@ -32,6 +32,18 @@ export default function Dashboard() {
   const [alertMin, setAlertMin] = useState('5');
   const [alertGif, setAlertGif] = useState('');
   const [alertSaved, setAlertSaved] = useState(false);
+  const [thaiVoice, setThaiVoice] = useState('checking');
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) { setThaiVoice('none'); return; }
+    const check = () => {
+      const found = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().replace('_', '-').startsWith('th'));
+      if (found.length) setThaiVoice(found[0].name);
+    };
+    check();
+    window.speechSynthesis.addEventListener('voiceschanged', check);
+    const timer = window.setTimeout(() => setThaiVoice(v => (v === 'checking' ? 'none' : v)), 2500);
+    return () => { window.speechSynthesis.removeEventListener('voiceschanged', check); window.clearTimeout(timer); };
+  }, []);
   const [testMessage, setTestMessage] = useState('ติดตามมานานแล้วครับ FC มาก ๆ ครับ ใช้งานแบบนี้ต่อไปเรื่อย ๆ นะครับผม');
   const alertStyles = [
     { id: 'main', label: 'Main' }, { id: 'flex', label: 'Flex' }, { id: 'notification', label: 'Notification' },
@@ -105,7 +117,7 @@ export default function Dashboard() {
               <div className="channel-provider-card widget-test-card">
                 <b>ทดสอบการแจ้งเตือน</b>
                 
-                <div className="widget-test-fields"><label>ชื่อผู้โดเนท<input value={alertName} onChange={e=>setAlertName(e.target.value)} maxLength={30}/></label><label>ยอดเงิน (บาท)<input type="number" min="1" max="999999" value={testAmount} onChange={e=>setTestAmount(e.target.value)}/></label></div><label>ข้อความโดเนท (TTS อ่านเฉพาะช่องนี้)<input value={testMessage} onChange={e=>setTestMessage(e.target.value)} maxLength={200}/></label><button className="solid-small" onClick={sendTestDonation}>🔔 ส่งทดสอบขึ้นจอ</button>
+                <div className="widget-test-fields"><label>ชื่อผู้โดเนท<input value={alertName} onChange={e=>setAlertName(e.target.value)} maxLength={30}/></label><label>ยอดเงิน (บาท)<input type="number" min="1" max="999999" value={testAmount} onChange={e=>setTestAmount(e.target.value)}/></label></div><label>ข้อความโดเนท (TTS อ่านเฉพาะช่องนี้)<input value={testMessage} onChange={e=>setTestMessage(e.target.value)} maxLength={200}/></label><button className="solid-small" onClick={sendTestDonation}>🔔 ส่งทดสอบขึ้นจอ</button>{alertTts && thaiVoice !== 'checking' && <small className="block-sub">{thaiVoice === 'none' ? '⚠ เครื่องนี้ไม่พบเสียงอ่านภาษาไทย จะใช้เสียงสำรองออนไลน์แทน (ต้องมีอินเทอร์เน็ต)' : '✓ พบเสียงอ่านภาษาไทย: ' + thaiVoice}</small>}
                 <p className="alert-hint">ทดสอบบนหน้านี้ และส่งไปยัง OBS ที่เปิดลิงก์ในเบราว์เซอร์เดียวกัน โดยไม่สร้างรายการโดเนทจริง</p>
               </div>
             </div>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Donation = { name?: string; amount?: number; message?: string; gif?: string };
-type AlertSettings = { title: string; duration: number; theme: string; tts: boolean; voice: string; sound: boolean; gif: string; soundUrl: string; style: string; pos: string; min: number; preview: boolean };
+type AlertSettings = { title: string; duration: number; theme: string; tts: boolean; voice: string; sound: boolean; gif: string; soundUrl: string; soundVolume: number; ttsVolume: number; rate: number; pitch: number; readName: boolean; readAmount: boolean; readMessage: boolean; maxMessageLength: number; style: string; pos: string; min: number; preview: boolean };
 
 const samples: Donation[] = [
   { name: 'โทนี่', amount: 500, message: 'ติดตามมานานแล้วครับ FC มาก ๆ ครับ สู้ๆ นะครับผม' },
@@ -15,7 +15,7 @@ const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(reso
 
 export default function DonationOverlay() {
   const [settings, setSettings] = useState<AlertSettings>({
-    title: 'ขอบคุณที่โดเนท!', duration: 6, theme: 'lime', tts: true, voice: 'siri', sound: true, gif: '', soundUrl: '', style: 'main', pos: 'center', min: 0, preview: false,
+    title: 'ขอบคุณที่โดเนท!', duration: 6, theme: 'lime', tts: true, voice: 'siri', sound: true, gif: '', soundUrl: '', soundVolume: 0.8, ttsVolume: 1, rate: 1, pitch: 1, readName: true, readAmount: true, readMessage: true, maxMessageLength: 200, style: 'main', pos: 'center', min: 0, preview: false,
   });
   const minRef = useRef(0);
   const [current, setCurrent] = useState<Donation | null>(null);
@@ -45,7 +45,7 @@ export default function DonationOverlay() {
         const gain = ctx.createGain();
         oscillator.type = 'triangle';
         oscillator.frequency.setValueAtTime(frequency, now + offset);
-        gain.gain.setValueAtTime(0.28, now + offset);
+        gain.gain.setValueAtTime(0.28 * settings.soundVolume, now + offset);
         gain.gain.exponentialRampToValueAtTime(0.001, now + offset + length);
         oscillator.connect(gain);
         gain.connect(ctx.destination);
@@ -64,7 +64,7 @@ export default function DonationOverlay() {
         effectAudio.current = player;
         player.src = settings.soundUrl;
         player.currentTime = 0;
-        player.volume = 0.8;
+        player.volume = settings.soundVolume;
         await new Promise<void>(resolve => {
           player.onended = () => resolve();
           player.onerror = () => resolve();
@@ -75,19 +75,28 @@ export default function DonationOverlay() {
       } catch { /* Use generated coin sound as fallback. */ }
     }
     await playCoinChime();
-  }, [playCoinChime, settings.sound, settings.soundUrl]);
+  }, [playCoinChime, settings.sound, settings.soundUrl, settings.soundVolume]);
 
   const speak = useCallback(async (donation: Donation) => {
     if (!settings.tts) return;
     const donorName = (donation.name || 'ผู้สนับสนุน').trim();
     const amount = Math.max(0, Number(donation.amount) || 0);
-    const message = (donation.message || '').trim();
-    const speechText = ['ขอบคุณ', donorName, 'โดเนท', amount.toLocaleString('th-TH'), 'บาท', message].filter(Boolean).join(' ');
+    const message = (donation.message || '').trim().slice(0, settings.maxMessageLength);
+    const speechParts = ['ขอบคุณ'];
+    if (settings.readName) speechParts.push(donorName);
+    if (settings.readAmount) speechParts.push('โดเนท', amount.toLocaleString('th-TH'), 'บาท');
+    if (settings.readMessage && message) speechParts.push(message);
+    const speechText = speechParts.filter(Boolean).join(' ');
+    if (!speechText.trim()) return;
     const url = '/api/tts?text=' + encodeURIComponent(speechText) + '&voice=' + encodeURIComponent(settings.voice || 'siri');
     await new Promise<void>(resolve => {
       const player = new Audio(url);
       player.preload = 'auto';
-      player.volume = 1;
+      player.volume = settings.ttsVolume;
+      player.playbackRate = settings.rate;
+      if ('preservesPitch' in player) player.preservesPitch = false;
+      // Playback rate controls speaking speed; pitch is applied as an additional playback multiplier.
+      player.playbackRate = Math.max(0.5, Math.min(2, settings.rate * settings.pitch));
       let finished = false;
       const finish = () => {
         if (finished) return;
@@ -108,7 +117,7 @@ export default function DonationOverlay() {
         finish();
       });
     });
-  }, [settings.tts, settings.voice]);
+  }, [settings.tts, settings.voice, settings.ttsVolume, settings.rate, settings.pitch, settings.readName, settings.readAmount, settings.readMessage, settings.maxMessageLength]);
 
   const countUp = useCallback((target: number) => {
     const startedAt = performance.now();
@@ -155,6 +164,14 @@ export default function DonationOverlay() {
       sound: params.get('sound') !== '0',
       gif: params.get('gif') || '',
       soundUrl: params.get('soundUrl') || '',
+      soundVolume: Math.max(0, Math.min(1, Number(params.get('soundVolume') ?? 80) / 100)),
+      ttsVolume: Math.max(0, Math.min(1, Number(params.get('ttsVolume') ?? 100) / 100)),
+      rate: Math.max(0.7, Math.min(1.3, Number(params.get('rate')) || 1)),
+      pitch: Math.max(0.7, Math.min(1.3, Number(params.get('pitch')) || 1)),
+      readName: params.get('readName') !== '0',
+      readAmount: params.get('readAmount') !== '0',
+      readMessage: params.get('readMessage') !== '0',
+      maxMessageLength: Math.max(1, Math.min(500, Number(params.get('maxMessageLength')) || 200)),
       style: params.get('style') || 'main',
       pos: params.get('pos') === 'top' ? 'top' : 'center',
       min: Number(params.get('min')) || 0,

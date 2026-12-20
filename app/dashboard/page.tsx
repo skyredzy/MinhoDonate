@@ -24,7 +24,7 @@ export default function Dashboard() {
   const [alertDuration, setAlertDuration] = useState('8');
   const [alertTheme, setAlertTheme] = useState('lime');
   const [alertTts, setAlertTts] = useState(true);
-  const [alertVoice, setAlertVoice] = useState('premwadee');
+  const [alertVoice, setAlertVoice] = useState('botnoi-ava');
   const [voicePreviewing, setVoicePreviewing] = useState(false);
   const [alertSound, setAlertSound] = useState(true);
   const [testAlert, setTestAlert] = useState(false);
@@ -73,7 +73,7 @@ export default function Dashboard() {
   }
   function resetAlert() {
     setAlertStyle('main'); setAlertPos('center'); setAlertMin('5'); setAlertGif('');
-    setAlertTheme('lime'); setAlertDuration('8'); setAlertTts(true); setAlertSound(true); setAlertVoice('premwadee');
+    setAlertTheme('lime'); setAlertDuration('8'); setAlertTts(true); setAlertSound(true); setAlertVoice('botnoi-ava');
   }
 
   function toggle(id: string) {
@@ -145,7 +145,7 @@ export default function Dashboard() {
                 <label>เสียงอ่านข้อความ<select value={alertVoice} onChange={e=>setAlertVoice(e.target.value)}>
                   <option value="premwadee">เปรมวดี — ผู้หญิง (Edge Neural)</option>
                   <option value="niwat">นิวัฒน์ — ผู้ชาย (Edge Neural)</option>
-                  <option value="siri">สิริ — แบบดั้งเดิม (Google TTS)</option>
+                  <option value="siri">Botnoi Ava — เสียงสำรองแทน Google</option>
                   <option value="botnoi-ava">Botnoi Ava — ผู้หญิง (Premium)</option>
                   <option value="botnoi-smoke">Botnoi Smoke — ผู้ชาย (Premium)</option>
                   <option value="botnoi-bow">Botnoi Bow — ผู้หญิง (Premium)</option>

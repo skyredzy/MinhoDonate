@@ -38,9 +38,10 @@ export default function Dashboard() {
     });
   }
 
-  const title = navItems.find(function (item) {
+  const activeItem = navItems.find(function (item) {
     return item.id === active;
-  })?.label || 'ภาพรวม';
+  });
+  const title = activeItem ? activeItem.label : 'ภาพรวม';
   return (
     <main className="admin-app">
     <aside className="admin-sidebar"><a href="/" className="admin-logo"><span className="brand-symbol">M</span><span>MINHODONATE<small>CREATOR CENTER</small></span></a>

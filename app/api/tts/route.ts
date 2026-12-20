@@ -12,16 +12,21 @@ const ALLOWED_VOICES = new Set(['premwadee', 'niwat', 'siri']);
 
 async function synthesizeGoogleThai(text: string): Promise<Buffer> {
   // node-gtts is CommonJS and exposes a factory: require('node-gtts')('th').
-  // Keep it server-only; never ship this dependency to the browser.
+  // Split longer alerts to stay within Google Translate TTS request limits.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const gTTS = require('node-gtts');
-  const tts = gTTS('th');
-  const stream = tts.stream(text);
-  const chunks: Buffer[] = [];
-  for await (const chunk of stream) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  const chunks = text.match(/[\\s\\S]{1,150}/g) || [];
+  const audioParts: Buffer[] = [];
+  for (const chunk of chunks) {
+    const tts = gTTS('th');
+    const stream = tts.stream(chunk);
+    const buffers: Buffer[] = [];
+    for await (const part of stream) {
+      buffers.push(Buffer.isBuffer(part) ? part : Buffer.from(part));
+    }
+    audioParts.push(Buffer.concat(buffers));
   }
-  return Buffer.concat(chunks);
+  return Buffer.concat(audioParts);
 }
 
 export async function GET(request: Request) {

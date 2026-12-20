@@ -14,7 +14,8 @@
     "promptparse": "1.7.1",
     "qrcode": "1.5.4",
     "edge-tts-universal": "^1.4.0",
-    "node-gtts": "^2.0.2"
+    "node-gtts": "^2.0.2",
+    "@vercel/blob": "^2.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

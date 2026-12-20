@@ -490,3 +490,70 @@ h1,h2,h3,h4,b,strong,label,.auth-submit{font-weight:700}
 .auth-google svg{width:19px;height:19px;flex:0 0 19px}
 .auth-divider{display:flex;align-items:center;gap:10px;margin:0 0 15px;color:#849080;font-size:11px;font-weight:600}
 .auth-divider:before,.auth-divider:after{content:'';height:1px;flex:1;background:#354333}
+
+
+/* Payment accounts page — EasyDonate-inspired layout */
+.payment-center{display:flex;flex-direction:column;gap:18px;max-width:1180px;margin:0 auto;color:#f4f2ff}
+.payment-center-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 17px;border:1px solid #302b4e;border-radius:14px;background:#15122b}
+.payment-audience-tabs{display:flex;gap:8px;align-items:center}
+.payment-audience-tabs button{border:1px solid transparent;background:transparent;color:#aaa4c4;border-radius:9px;padding:9px 14px;font:600 12px Kanit}
+.payment-audience-tabs button.selected{background:#292444;color:#fff;border-color:#3d3762}
+.payment-audience-tabs button i{font-style:normal;font-size:9px;color:#a8e86b;background:#24351e;padding:3px 7px;border-radius:20px;margin-left:5px}
+.payment-audience-tabs button:disabled{opacity:.45;cursor:not-allowed}
+.payment-readiness{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#c8c3df}
+.payment-readiness b{font-size:14px;color:#fff}
+.payment-readiness small{flex-basis:100%;text-align:right;color:#8f89ac;font-size:10px}
+.readiness-dot{width:8px;height:8px;border-radius:50%;background:#a9d95b;box-shadow:0 0 0 4px #a9d95b1c}
+.payment-page-heading{display:flex;align-items:end;justify-content:space-between;gap:15px;padding:5px 2px 0}
+.payment-page-heading h2{font-size:23px;margin:4px 0;color:#fff}
+.payment-page-heading p{margin:0;color:#aaa4c5;font-size:12px}
+.payment-account-owner{padding:7px 12px;border:1px solid #332e50;border-radius:30px;color:#c6c0e1;font-size:11px}
+.payment-provider-card{padding:22px 24px;border:1px solid #302b4e;border-radius:17px;background:#121027;box-shadow:0 12px 30px #0002}
+.payment-provider-heading{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.payment-provider-identity{display:flex;align-items:center;gap:13px;min-width:0}
+.payment-provider-icon{display:grid;place-items:center;flex:0 0 45px;width:45px;height:45px;border-radius:13px;font-size:23px;font-weight:800}
+.payment-provider-icon.tm{background:#1e362e;color:#7cf0b0}
+.payment-provider-icon.slip{background:#262b49;color:#aab5ff}
+.payment-provider-identity h3{font-size:17px;margin:0;color:#fff}
+.payment-provider-identity p{font-size:11px;margin:2px 0 0;color:#a39dbd}
+.payment-state{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:7px 11px;border-radius:22px;font-size:10px;font-weight:600}
+.payment-state i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.payment-state.configured{background:#203322;color:#a9e879}
+.payment-state.pending{background:#302a20;color:#e9bd72}
+.payment-benefit{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:18px 0 4px;padding:13px 15px;border:1px solid #34402d;border-radius:11px;background:#17221b}
+.payment-benefit b{font-size:12px;color:#d6f5b7}
+.payment-benefit span{font-size:10px;color:#a4b39a;text-align:right}
+.payment-main-toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 1px;border-bottom:1px solid #302b4e}
+.payment-main-toggle>div,.payment-subchannel>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.payment-main-toggle b,.payment-subchannel b{font-size:12px;color:#f4f2ff}
+.payment-main-toggle small,.payment-subchannel small{font-size:10px;color:#9993b5;line-height:1.5}
+.payment-subchannels{padding:3px 0}
+.payment-subchannel{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #27233f}
+.payment-subchannel:last-child{border-bottom:0}
+.payment-sub-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#24213e;color:#c3bbff;font-size:17px;font-weight:700}
+.payment-subchannel>div{flex:1}
+.payment-card-actions{display:flex;align-items:center;gap:13px;flex-wrap:wrap;padding-top:15px;border-top:1px solid #302b4e}
+.payment-primary-action{border:0;border-radius:9px;padding:11px 16px;background:#4b55ef;color:#fff;font:700 12px Kanit;cursor:pointer}
+.payment-card-actions>span{font-size:10px;color:#9690b1}
+.payment-card-description{font-size:11px;line-height:1.7;color:#b1abc9;margin:17px 0}
+.payment-verification-list{border:1px solid #302b4e;border-radius:12px;overflow:hidden}
+.payment-verification-row{display:flex;align-items:center;gap:12px;padding:14px 15px;background:#17142e;border-bottom:1px solid #302b4e}
+.payment-verification-row:last-child{border-bottom:0}
+.payment-verification-row>div{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.payment-verification-row b{font-size:12px;color:#f4f2ff}
+.payment-verification-row small{font-size:10px;color:#9f99ba;overflow-wrap:anywhere}
+.payment-edit-action{border:1px solid #484267;border-radius:8px;padding:7px 10px;background:#211e3b;color:#c9c3ed;font:600 10px Kanit;white-space:nowrap;cursor:pointer}
+.payment-note{display:flex;gap:9px;margin-top:14px;padding:11px 13px;border-radius:9px;background:#29251d;color:#d7bd8b;font-size:10px;line-height:1.6}
+.payment-note span{font-size:14px}
+@media(max-width:700px){
+ .payment-center-top{align-items:flex-start;flex-direction:column}
+ .payment-readiness small{text-align:left}
+ .payment-page-heading{align-items:flex-start;flex-direction:column}
+ .payment-provider-card{padding:17px 15px}
+ .payment-provider-heading{align-items:flex-start;flex-direction:column}
+ .payment-benefit{align-items:flex-start;flex-direction:column;gap:4px}
+ .payment-benefit span{text-align:left}
+ .payment-verification-row{gap:8px;padding:12px 9px;flex-wrap:wrap}
+ .payment-verification-row>div{flex:1 1 calc(100% - 55px)}
+ .payment-edit-action{margin-left:42px}
+}

@@ -22,6 +22,7 @@ export default function DonationOverlay() {
   const [shownAmount, setShownAmount] = useState(0);
   const [visible, setVisible] = useState(false);
   const [isObs, setIsObs] = useState(false);
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
   const queue = useRef<Donation[]>([]);
   const playing = useRef(false);
   const audio = useRef<AudioContext | null>(null);
@@ -259,6 +260,35 @@ export default function DonationOverlay() {
 
   const test = () => enqueue(samples[Math.floor(Math.random() * samples.length)]);
 
+  // Browser/OBS may block audio until a real user interaction. This button
+  // unlocks both Web Audio and speech synthesis from a click inside the source.
+  const unlockAudio = async () => {
+    try {
+      const Ctx = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (Ctx) {
+        if (!audio.current) audio.current = new Ctx();
+        if (audio.current.state === 'suspended') await audio.current.resume();
+        const oscillator = audio.current.createOscillator();
+        const gain = audio.current.createGain();
+        gain.gain.value = 0.0001;
+        oscillator.connect(gain);
+        gain.connect(audio.current.destination);
+        oscillator.start();
+        oscillator.stop(audio.current.currentTime + 0.04);
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const speech = new SpeechSynthesisUtterance('เปิดเสียงแจ้งเตือนแล้ว');
+        speech.lang = 'th-TH';
+        speech.volume = 1;
+        window.speechSynthesis.speak(speech);
+      }
+      setAudioUnlocked(true);
+    } catch {
+      setAudioUnlocked(false);
+    }
+  };
+
   return (
     <main className={`donation-overlay theme-${settings.theme} style-${settings.style} pos-${settings.pos}`}>
       <div className={`donation-alert ${visible ? 'is-visible' : ''}`}>
@@ -273,7 +303,8 @@ export default function DonationOverlay() {
           {current?.message?.trim() && <div className="donation-alert-message">{current.message}</div>}
         </div>
       </div>
-      {!isObs && !settings.preview && <button className="donation-alert-test" onClick={test}>🔔 ทดสอบ Alert + เสียง</button>}
+      {!audioUnlocked && <button className="donation-alert-test" onClick={unlockAudio}>🔊 คลิกเพื่อเปิดเสียงแจ้งเตือน</button>}
+      {audioUnlocked && !isObs && !settings.preview && <button className="donation-alert-test" onClick={test}>🔔 ทดสอบ Alert + เสียง</button>}
       <style jsx>{`
         :global(html),:global(body){background:transparent!important;background-color:transparent!important;overflow:hidden;width:100%;height:100%}.donation-overlay{font-family:'Kanit',sans-serif;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent;overflow:hidden;pointer-events:none}
         .donation-alert{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:900px;opacity:0;transform:scale(.7);transition:opacity .4s ease,transform .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none}

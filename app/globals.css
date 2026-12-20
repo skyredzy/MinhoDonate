@@ -335,3 +335,105 @@ body,.public-page,.admin-app{font-weight:600;-webkit-font-smoothing:antialiased}
 .widget-builder-app button:disabled{opacity:.48;cursor:not-allowed}
 @media(max-width:1050px){.widget-builder-app .widget-grid{grid-template-columns:minmax(0,1fr)}.widget-builder-app .widget-settings{order:0}.widget-builder-app .widget-left{order:1}}
 @media(max-width:720px){.widget-builder-app{display:block}.widget-builder-app .admin-sidebar{position:relative;width:100%;height:auto;min-height:0;padding:10px}.widget-builder-app .admin-logo{padding-bottom:10px}.widget-builder-app .admin-profile,.widget-builder-app .sidebar-label,.widget-builder-app .sidebar-bottom{display:none}.widget-builder-app .admin-nav{flex-direction:row;overflow-x:auto}.widget-builder-app .admin-nav button{white-space:nowrap}.widget-builder-app .admin-topbar{padding:0 12px}.widget-builder-app .builder-top-nav{display:none}.widget-builder-app .admin-content{width:calc(100% - 20px);margin:12px 10px}.widget-builder-app .widget-grid{grid-template-columns:minmax(0,1fr)}.widget-builder-app .widget-test-fields{grid-template-columns:1fr}}
+
+
+/* MinhoDonate dashboard polish: consistent dark surfaces, readable spacing, no overlap */
+.widget-builder-app,
+.widget-builder-app *{box-sizing:border-box}
+.widget-builder-app{color:#f3f1ff;line-height:1.55;overflow-x:hidden}
+.widget-builder-app .admin-main{min-width:0}
+.widget-builder-app .admin-content{min-width:0;width:calc(100% - 48px);max-width:1600px;margin:24px auto 56px;padding:0 4px}
+.widget-builder-app .widget-grid{grid-template-columns:minmax(0,1.08fr) minmax(420px,.92fr);gap:22px;align-items:start}
+.widget-builder-app .widget-left,.widget-builder-app .widget-settings{min-width:0}
+.widget-builder-app .widget-left{gap:16px}
+.widget-builder-app .channel-provider-card{background:#111027!important;border:1px solid #2b2746!important;color:#f2efff!important;border-radius:16px;box-shadow:0 12px 32px #0002}
+.widget-builder-app .widget-settings{padding:22px;gap:18px;overflow:visible}
+.widget-builder-app .widget-stage-card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0}
+.widget-builder-app .widget-stage{width:100%;aspect-ratio:16/9;min-height:220px;max-height:520px;background:#080719;border:1px solid #302b4c;border-radius:15px;overflow:hidden}
+.widget-builder-app .widget-actions{gap:12px;align-items:center}
+.widget-builder-app .widget-actions-right{display:flex;flex-wrap:wrap;gap:9px}
+.widget-builder-app .widget-url-card,.widget-builder-app .widget-test-card{padding:18px;gap:13px}
+.widget-builder-app .widget-settings label,
+.widget-builder-app .widget-test-card label{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;color:#ddd9f0;font-size:12px;font-weight:600;line-height:1.5}
+.widget-builder-app .widget-settings label small,
+.widget-builder-app .widget-test-card label small{line-height:1.55;overflow-wrap:anywhere}
+.widget-builder-app .widget-settings input:not([type=range]):not([type=file]),
+.widget-builder-app .widget-settings select,
+.widget-builder-app .widget-test-card input,
+.widget-builder-app .copy-field input,
+.widget-builder-app .widget-settings textarea{
+ width:100%;min-width:0;min-height:44px;padding:10px 13px;
+ color:#f6f4ff!important;background:#0b0a1d!important;border:1px solid #373252!important;
+ border-radius:11px!important;box-shadow:none!important;font:500 13px/1.45 Kanit,'Noto Sans Thai',sans-serif;
+}
+.widget-builder-app .widget-settings select option{background:#111027;color:#f6f4ff}
+.widget-builder-app .widget-settings input[type=file]{
+ display:block;width:100%;min-width:0;max-width:100%;padding:10px;
+ color:#dcd8f0;background:#0b0a1d;border:1px dashed #514a75;border-radius:11px;
+ font:500 12px/1.5 Kanit,'Noto Sans Thai',sans-serif;overflow:hidden
+}
+.widget-builder-app .widget-settings input[type=file]::file-selector-button{
+ margin-right:12px;padding:8px 12px;border:0;border-radius:8px;
+ background:#343d9c;color:#fff;font:600 12px Kanit;cursor:pointer
+}
+.widget-builder-app .widget-settings input::placeholder,
+.widget-builder-app .widget-test-card input::placeholder{color:#77718f}
+.widget-builder-app .widget-settings input:focus,
+.widget-builder-app .widget-settings select:focus,
+.widget-builder-app .widget-test-card input:focus{outline:2px solid #6874ff55;outline-offset:1px}
+.widget-builder-app .tts-voice-picker{
+ display:flex;flex-direction:column;gap:15px;padding:16px;
+ background:#0d0c20!important;border:1px solid #353052!important;border-radius:13px
+}
+.widget-builder-app .tts-voice-picker label{color:#e2def4!important}
+.widget-builder-app .tts-voice-picker .block-sub{color:#a39cbe!important}
+.widget-builder-app .tts-voice-picker .outline-action{align-self:flex-start;max-width:100%;white-space:normal}
+.widget-builder-app .alert-setting-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.widget-builder-app .alert-setting-two>*{min-width:0}
+.widget-builder-app .alert-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;padding:13px 0;border-top:1px solid #302b4e}
+.widget-builder-app .alert-toggle-row>div{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.widget-builder-app .alert-toggle-row b{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.widget-builder-app .alert-toggle-row small{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.widget-builder-app .switch{flex:0 0 42px;width:42px;height:23px;position:relative}
+.widget-builder-app .switch i{width:17px;height:17px;top:3px;left:3px}
+.widget-builder-app .switch.on i{left:22px}
+.widget-builder-app .widget-style-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.widget-builder-app .widget-style-card{min-width:0;min-height:0;gap:8px;padding:9px;white-space:normal;line-height:1.35;text-align:center}
+.widget-builder-app .widget-style-card>span:last-child{display:block;max-width:100%;overflow-wrap:anywhere}
+.widget-builder-app .widget-style-thumb{width:100%;min-width:0}
+.widget-builder-app .widget-segment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px}
+.widget-builder-app .widget-segment button{min-width:0;min-height:40px;padding:8px 12px;line-height:1.4;white-space:normal}
+.widget-builder-app .widget-test-fields{grid-template-columns:minmax(0,1fr) minmax(110px,.65fr);gap:14px}
+.widget-builder-app .widget-test-card .alert-hint{font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.widget-builder-app .copy-field{display:flex;gap:8px;min-width:0}
+.widget-builder-app .copy-field input{flex:1;min-width:0}
+.widget-builder-app .copy-field button{flex:0 0 auto;min-height:42px;padding:0 14px}
+.widget-builder-app .block-sub{font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.widget-builder-app button{line-height:1.4;white-space:normal}
+.widget-builder-app .admin-topbar{min-width:0}
+.widget-builder-app .builder-top-nav{max-width:100%;min-width:0;overflow-x:auto}
+.widget-builder-app .admin-status{white-space:nowrap}
+.widget-builder-app .prototype-warning.compact{display:flex;gap:12px;padding:15px 17px;line-height:1.55}
+.widget-builder-app .prototype-warning.compact p{margin:5px 0 0;line-height:1.6}
+@media(max-width:1250px){
+ .widget-builder-app .widget-grid{grid-template-columns:minmax(0,1fr)}
+ .widget-builder-app .widget-settings{order:0}
+ .widget-builder-app .widget-left{order:1}
+}
+@media(max-width:760px){
+ .widget-builder-app .admin-content{width:calc(100% - 24px);margin:14px 12px 36px;padding:0}
+ .widget-builder-app .widget-settings{padding:16px}
+ .widget-builder-app .widget-test-fields{grid-template-columns:minmax(0,1fr) minmax(100px,.7fr)}
+ .widget-builder-app .widget-actions{align-items:stretch}
+ .widget-builder-app .widget-actions-right{width:100%}
+ .widget-builder-app .widget-actions-right>*{flex:1}
+}
+@media(max-width:480px){
+ .widget-builder-app .widget-style-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .widget-builder-app .alert-setting-two{grid-template-columns:minmax(0,1fr)}
+ .widget-builder-app .widget-test-fields{grid-template-columns:minmax(0,1fr)}
+ .widget-builder-app .widget-stage{min-height:180px}
+ .widget-builder-app .widget-url-card,.widget-builder-app .widget-test-card{padding:14px}
+ .widget-builder-app .copy-field{flex-direction:column}
+ .widget-builder-app .copy-field button{width:100%}
+}

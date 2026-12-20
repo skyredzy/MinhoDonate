@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-type Donation = { name?: string; amount?: number; message?: string };
+type Donation = { name?: string; amount?: number; message?: string; gif?: string };
 type AlertSettings = { title: string; duration: number; theme: string; tts: boolean; sound: boolean; gif: string; soundUrl: string };
 
 const samples: Donation[] = [
+  { name: 'โทนี่', amount: 500, message: 'ติดตามมานานแล้วครับ FC มาก ๆ ครับ สู้ๆ นะครับผม' },
   { name: 'NongSom_TH', amount: 100, message: 'สู้ๆ นะครับพี่ ไลฟ์สนุกมาก!' },
-  { name: 'คุณชายสายเปย์', amount: 500, message: 'เอาไปซื้อน้ำกินครับ อย่าลืมพักผ่อนด้วย' },
-  { name: 'Guest99', amount: 20, message: '' },
+  { name: 'คุณชายสายเปย์', amount: 1000, message: 'เอาไปซื้อน้ำกินครับ อย่าลืมพักผ่อนด้วย' },
 ];
+
+const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 
 export default function DonationOverlay() {
   const [settings, setSettings] = useState<AlertSettings>({
@@ -17,71 +19,77 @@ export default function DonationOverlay() {
   });
   const [current, setCurrent] = useState<Donation | null>(null);
   const [visible, setVisible] = useState(false);
-  const [testMode, setTestMode] = useState(false);
   const [isObs, setIsObs] = useState(false);
   const queue = useRef<Donation[]>([]);
   const playing = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const audio = useRef<AudioContext | null>(null);\n  const effectAudio = useRef<HTMLAudioElement | null>(null);\n  const thaiVoice = useRef<SpeechSynthesisVoice | null>(null);
+  const audio = useRef<AudioContext | null>(null);
+  const effectAudio = useRef<HTMLAudioElement | null>(null);
 
-  const playChime = useCallback(async () => {
+  const playCoinChime = useCallback(async () => {
     try {
       const Ctx = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Ctx) return;
       if (!audio.current) audio.current = new Ctx();
       if (audio.current.state === 'suspended') await audio.current.resume();
       const ctx = audio.current;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-      osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
-      gain.gain.setValueAtTime(0.16, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.start(); osc.stop(ctx.currentTime + 0.6);
-    } catch { /* Audio can be blocked until OBS/browser permits playback. */ }
+      const now = ctx.currentTime;
+      [[987.77, 0, 0.3], [1318.51, 0.12, 0.6]].forEach(([frequency, offset, length]) => {
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        oscillator.type = 'triangle';
+        oscillator.frequency.setValueAtTime(frequency, now + offset);
+        gain.gain.setValueAtTime(0.3, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + length);
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start(now + offset);
+        oscillator.stop(now + offset + length);
+      });
+      await wait(650);
+    } catch { /* Audio may be blocked by browser autoplay policy. */ }
   }, []);
 
-  const playDonateEffect = useCallback(async () => {
+  const playEffect = useCallback(async () => {
+    if (!settings.sound) return;
     if (settings.soundUrl) {
       try {
-        if (!effectAudio.current) effectAudio.current = new Audio();
-        effectAudio.current.src = settings.soundUrl;
-        effectAudio.current.currentTime = 0;
-        effectAudio.current.volume = 0.7;
-        await effectAudio.current.play();
+        const player = effectAudio.current || new Audio();
+        effectAudio.current = player;
+        player.src = settings.soundUrl;
+        player.currentTime = 0;
+        player.volume = 0.8;
         await new Promise<void>(resolve => {
-          const audioEl = effectAudio.current!;
-          if (audioEl.ended) return resolve();
-          audioEl.onended = () => resolve();
-          audioEl.onerror = () => resolve();
+          player.onended = () => resolve();
+          player.onerror = () => resolve();
+          const result = player.play();
+          if (result) result.catch(() => resolve());
         });
         return;
-      } catch { /* Fall back to the built-in chime if the custom audio cannot play. */ }
+      } catch { /* Use generated coin sound as fallback. */ }
     }
-    await playChime();
-    await new Promise(resolve => setTimeout(resolve, 650));
-  }, [playChime, settings.soundUrl]);
+    await playCoinChime();
+  }, [playCoinChime, settings.sound, settings.soundUrl]);
 
   const speak = useCallback((donation: Donation) => new Promise<void>(resolve => {
     if (!settings.tts || !('speechSynthesis' in window)) return resolve();
     const synth = window.speechSynthesis;
     const voices = synth.getVoices();
-    const preferred = voices.find(v => v.lang.toLowerCase().startsWith('th') && /siri|google|premwadee|female|หญิง/i.test(v.name))
+    const thaiVoice = voices.find(v => v.lang.toLowerCase().startsWith('th') && /siri|google|premwadee|female|หญิง/i.test(v.name))
       || voices.find(v => v.lang.toLowerCase().startsWith('th'));
-    thaiVoice.current = preferred || null;
-    synth.cancel();
     const speech = new SpeechSynthesisUtterance(
-      `${donation.name || 'ผู้ไม่ประสงค์ออกนาม'} โดเนทมา ${donation.amount || 0} บาท ${donation.message || ''}`
+      `${donation.name || 'ผู้ไม่ประสงค์ออกนาม'} ส่งมา ${donation.amount || 0} บาท ${donation.message || ''}`
     );
-    if (thaiVoice.current) speech.voice = thaiVoice.current;
+    if (thaiVoice) speech.voice = thaiVoice;
     speech.lang = 'th-TH';
-    speech.pitch = 1.1;
     speech.rate = 1;
+    speech.pitch = 1.05;
     speech.volume = 1;
-    speech.onend = () => resolve();
-    speech.onerror = () => resolve();
+    let finished = false;
+    const done = () => { if (!finished) { finished = true; window.clearTimeout(fallback); resolve(); } };
+    const fallback = window.setTimeout(done, Math.max(5000, speech.text.length * 180));
+    speech.onend = done;
+    speech.onerror = done;
+    synth.cancel();
     synth.speak(speech);
   }), [settings.tts]);
 
@@ -91,12 +99,76 @@ export default function DonationOverlay() {
     const donation = queue.current.shift()!;
     setCurrent(donation);
     setVisible(true);
-    await playDonateEffect();
+    await playEffect();
     await speak(donation);
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    await wait(1500);
     setVisible(false);
-    await new Promise(resolve => setTimeout(resolve, 600));
-    playing.current = false;
+    await wait(500);
     setCurrent(null);
-    runNext();
-  }, [playDonateEffect, speak]);
+    playing.current = false;
+    void runNext();
+  }, [playEffect, speak]);
+
+  const enqueue = useCallback((donation: Donation) => {
+    queue.current.push(donation);
+    void runNext();
+  }, [runNext]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setSettings({
+      title: params.get('title') || 'ขอบคุณที่โดเนท!',
+      duration: Number(params.get('duration')) || 6,
+      theme: params.get('theme') || 'lime',
+      tts: params.get('tts') !== '0',
+      sound: params.get('sound') !== '0',
+      gif: params.get('gif') || '',
+      soundUrl: params.get('soundUrl') || '',
+    });
+    setIsObs(Boolean((window as Window & { obsstudio?: unknown }).obsstudio));
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'minhodonate:donation' && event.data.donation) enqueue(event.data.donation);
+    };
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('minhodonate-alert') : null;
+    if (channel) channel.onmessage = event => enqueue(event.data?.donation || event.data);
+    window.addEventListener('message', receive);
+    return () => {
+      window.removeEventListener('message', receive);
+      channel?.close();
+      window.speechSynthesis?.cancel();
+      effectAudio.current?.pause();
+      void audio.current?.close();
+    };
+  }, [enqueue]);
+
+  const test = () => enqueue(samples[Math.floor(Math.random() * samples.length)]);
+
+  return (
+    <main className={`donation-overlay theme-${settings.theme}`}>
+      <div className={`donation-alert ${visible ? 'is-visible' : ''}`}>
+        {settings.gif && <img className="donation-alert-gif" src={settings.gif} alt="" />}
+        <div className="donation-alert-title">
+          <span className="donation-alert-name">{current?.name || 'ผู้สนับสนุน'}</span>
+          {' ส่งมา '}
+          <span className="donation-alert-amount">{(current?.amount || 0).toLocaleString('th-TH')}฿</span>
+        </div>
+        {current?.message?.trim() && <div className="donation-alert-message">{current.message}</div>}
+      </div>
+      {!isObs && <button className="donation-alert-test" onClick={test}>🔔 ทดสอบ Alert + เสียง</button>}
+      <style jsx>{`
+        .donation-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent;overflow:hidden;pointer-events:none}
+        .donation-alert{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:900px;opacity:0;transform:scale(.7);transition:opacity .4s ease,transform .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+        .donation-alert.is-visible{opacity:1;transform:scale(1)}
+        .donation-alert-gif{width:140px;height:140px;object-fit:contain;margin-bottom:8px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.7))}
+        .donation-alert-title{font-size:clamp(32px,5.2vw,58px);font-weight:900;line-height:1.2;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:0 4px 10px rgba(0,0,0,.85);overflow-wrap:anywhere}
+        .donation-alert-name{color:#f59e0b}
+        .donation-alert-amount{color:#38bdf8}
+        .donation-alert-message{margin-top:8px;font-size:clamp(20px,3.4vw,38px);font-weight:800;line-height:1.3;color:#fff;-webkit-text-stroke:1.5px #000;paint-order:stroke fill;text-shadow:0 3px 8px rgba(0,0,0,.85);overflow-wrap:anywhere}
+        .theme-purple .donation-alert-amount{color:#c084fc}.theme-blue .donation-alert-amount{color:#38bdf8}.theme-pink .donation-alert-amount{color:#f9a8d4}
+        .donation-alert-test{position:fixed;right:24px;bottom:24px;pointer-events:auto;border:0;border-radius:12px;padding:12px 20px;background:#2563eb;color:white;font-size:16px;font-weight:800;box-shadow:0 6px 16px #2563eb55}
+        @media(max-width:600px){.donation-alert-title{-webkit-text-stroke:1.5px #000}.donation-alert-message{-webkit-text-stroke:1px #000}}
+      `}</style>
+    </main>
+  );
+}

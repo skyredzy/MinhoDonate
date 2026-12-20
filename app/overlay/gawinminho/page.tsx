@@ -103,7 +103,7 @@ export default function DonationOverlay() {
     setVisible(true);
     await playEffect();
     await speak(donation);
-    await wait(1500);
+    await wait(Math.max(1500, Math.min(30000, settings.duration * 1000)));
     setVisible(false);
     await wait(500);
     setCurrent(null);

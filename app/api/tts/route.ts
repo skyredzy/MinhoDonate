@@ -15,6 +15,45 @@ const BOTNOI_SPEAKERS: Record<string, string> = {
 };
 const ALLOWED_VOICES = new Set([...Object.keys(EDGE_VOICES), 'siri', ...Object.keys(BOTNOI_SPEAKERS)]);
 
+function splitTextIntoChunks(text: string, maxLength = 180): string[] {
+  const chunks: string[] = [];
+  let current = '';
+  for (const word of text.split(/(\\s+)/)) {
+    if (!word) continue;
+    if ((current + word).length <= maxLength) {
+      current += word;
+      continue;
+    }
+    if (current.trim()) chunks.push(current.trim());
+    current = '';
+    if (word.length > maxLength) {
+      for (let i = 0; i < word.length; i += maxLength) chunks.push(word.slice(i, i + maxLength));
+    } else current = word;
+  }
+  if (current.trim()) chunks.push(current.trim());
+  return chunks;
+}
+
+async function synthesizeGoogleThai(text: string): Promise<Buffer> {
+  const parts: Buffer[] = [];
+  for (const chunk of splitTextIntoChunks(text, 180)) {
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=th&client=tw-ob`;
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
+        Referer: 'https://translate.google.com/',
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) throw new Error(`Google TTS HTTP ${response.status}`);
+    const part = Buffer.from(await response.arrayBuffer());
+    if (!part.length) throw new Error('Google TTS ส่งไฟล์เสียงว่างเปล่า');
+    parts.push(part);
+  }
+  return Buffer.concat(parts);
+}
+
 async function synthesizeBotnoi(text: string, speaker: string, apiKey: string): Promise<Buffer> {
   const response = await fetch('https://api-voice.botnoi.ai/openapi/v1/generate_audio_v2', {
     method: 'POST',
@@ -53,10 +92,9 @@ export async function GET(request: Request) {
       audioBuffer = await synthesizeBotnoi(text, BOTNOI_SPEAKERS[voice], apiKey);
       engine = 'botnoi-v2';
     } else if (voice === 'siri') {
-      const apiKey = process.env.BOTNOI_API_KEY;
-      if (!apiKey) return Response.json({ error: 'ยังไม่ได้ตั้งค่า BOTNOI_API_KEY ใน Vercel' }, { status: 503 });
-      audioBuffer = await synthesizeBotnoi(text, '8', apiKey);
-      engine = 'botnoi-v2-fallback';
+      // Google Translate Thai TTS; this is not Apple's native Siri voice.
+      audioBuffer = await synthesizeGoogleThai(text);
+      engine = 'google-translate-tts';
     } else {
       engine = 'edge-tts-universal';
       try {

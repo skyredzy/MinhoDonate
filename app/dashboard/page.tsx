@@ -47,6 +47,29 @@ export default function Dashboard() {
     try {
       const savedVoice = window.localStorage.getItem('minhodonate-alert-voice');
       if (savedVoice && ['niwat', 'siri', 'botnoi-smoke', 'botnoi-neo'].includes(savedVoice)) setAlertVoice(savedVoice);
+      const saved = window.localStorage.getItem('minhodonate-alert-settings');
+      if (saved) {
+        const s = JSON.parse(saved);
+        if (s.alertTitle) setAlertTitle(s.alertTitle);
+        if (s.alertDuration) setAlertDuration(String(s.alertDuration));
+        if (s.alertTheme) setAlertTheme(s.alertTheme);
+        if (typeof s.alertTts === 'boolean') setAlertTts(s.alertTts);
+        if (s.alertVoice && ['niwat','siri','botnoi-smoke','botnoi-neo'].includes(s.alertVoice)) setAlertVoice(s.alertVoice);
+        if (typeof s.alertSound === 'boolean') setAlertSound(s.alertSound);
+        if (s.alertStyle) setAlertStyle(s.alertStyle);
+        if (s.alertPos) setAlertPos(s.alertPos);
+        if (s.alertMin !== undefined) setAlertMin(String(s.alertMin));
+        if (s.alertGif !== undefined) setAlertGif(s.alertGif);
+        if (s.alertSoundUrl !== undefined) setAlertSoundUrl(s.alertSoundUrl);
+        if (s.alertSoundVolume !== undefined) setAlertSoundVolume(String(s.alertSoundVolume));
+        if (s.alertTtsVolume !== undefined) setAlertTtsVolume(String(s.alertTtsVolume));
+        if (s.alertRate !== undefined) setAlertRate(String(s.alertRate));
+        if (s.alertPitch !== undefined) setAlertPitch(String(s.alertPitch));
+        if (typeof s.readName === 'boolean') setReadName(s.readName);
+        if (typeof s.readAmount === 'boolean') setReadAmount(s.readAmount);
+        if (typeof s.readMessage === 'boolean') setReadMessage(s.readMessage);
+        if (s.maxMessageLength !== undefined) setMaxMessageLength(String(s.maxMessageLength));
+      }
     } catch {}
   }, []);
   const [testMessage, setTestMessage] = useState('ติดตามมานานแล้วครับ FC มาก ๆ ครับ ใช้งานแบบนี้ต่อไปเรื่อย ๆ นะครับผม');

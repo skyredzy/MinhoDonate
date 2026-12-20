@@ -24,7 +24,7 @@ export default function Dashboard() {
   const [alertDuration, setAlertDuration] = useState('8');
   const [alertTheme, setAlertTheme] = useState('lime');
   const [alertTts, setAlertTts] = useState(true);
-  const [alertVoice, setAlertVoice] = useState('botnoi-ava');
+  const [alertVoice, setAlertVoice] = useState('siri');
   const [voicePreviewing, setVoicePreviewing] = useState(false);
   const [alertSound, setAlertSound] = useState(true);
   const [testAlert, setTestAlert] = useState(false);
@@ -37,7 +37,7 @@ export default function Dashboard() {
   useEffect(() => {
     try {
       const savedVoice = window.localStorage.getItem('minhodonate-alert-voice');
-      if (savedVoice && ['premwadee', 'niwat', 'siri', 'botnoi-ava', 'botnoi-smoke', 'botnoi-bow', 'botnoi-neo'].includes(savedVoice)) setAlertVoice(savedVoice);
+      if (savedVoice && ['niwat', 'siri', 'botnoi-smoke', 'botnoi-neo'].includes(savedVoice)) setAlertVoice(savedVoice);
     } catch {}
   }, []);
   const [testMessage, setTestMessage] = useState('ติดตามมานานแล้วครับ FC มาก ๆ ครับ ใช้งานแบบนี้ต่อไปเรื่อย ๆ นะครับผม');
@@ -73,7 +73,7 @@ export default function Dashboard() {
   }
   function resetAlert() {
     setAlertStyle('main'); setAlertPos('center'); setAlertMin('5'); setAlertGif('');
-    setAlertTheme('lime'); setAlertDuration('8'); setAlertTts(true); setAlertSound(true); setAlertVoice('botnoi-ava');
+    setAlertTheme('lime'); setAlertDuration('8'); setAlertTts(true); setAlertSound(true); setAlertVoice('siri');
   }
 
   function toggle(id: string) {
@@ -143,12 +143,12 @@ export default function Dashboard() {
               <div className="alert-toggle-row"><div><b>อ่านข้อความโดเนท (TTS)</b><small>อ่านชื่อ ยอด และข้อความออกเสียง</small></div><button className={alertTts?'switch on':'switch'} onClick={()=>setAlertTts(v=>!v)} aria-label="เปิดปิดอ่านข้อความ"><i/></button></div>
               {alertTts && <div className="tts-voice-picker">
                 <label>เสียงอ่านข้อความ<select value={alertVoice} onChange={e=>setAlertVoice(e.target.value)}>
-                  <option value="premwadee">เปรมวดี — ผู้หญิง (Edge Neural)</option>
+                  
                   <option value="niwat">นิวัฒน์ — ผู้ชาย (Edge Neural)</option>
-                  <option value="siri">Botnoi Ava — เสียงสำรองแทน Google</option>
-                  <option value="botnoi-ava">Botnoi Ava — ผู้หญิง (Premium)</option>
+                  <option value="siri">Google TTS — ภาษาไทย</option>
+                  
                   <option value="botnoi-smoke">Botnoi Smoke — ผู้ชาย (Premium)</option>
-                  <option value="botnoi-bow">Botnoi Bow — ผู้หญิง (Premium)</option>
+                  
                   <option value="botnoi-neo">Botnoi Neo — ผู้ชาย (Premium)</option>
                 </select></label>
                 <button type="button" className="outline-action" onClick={previewVoice} disabled={voicePreviewing}>{voicePreviewing ? 'กำลังเล่นตัวอย่าง…' : '🔊 ทดลองฟังเสียง'}</button>

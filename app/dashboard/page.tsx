@@ -13,7 +13,7 @@ const navItems = [
 export default function Dashboard() {
   const [active, setActive] = useState('channel');
   const [tmConnected, setTmConnected] = useState(false);
-  const [enabled, setEnabled] = useState({ truemoney: true, promptpay: true, gift: true });
+  const [enabled, setEnabled] = useState<Record<string, boolean>>({ truemoney: true, promptpay: true, gift: true });
   const [accounts, setAccounts] = useState([{name:'บัญชีตัวอย่างสำหรับแสดงผล', type:'PromptPay', masked:'xxx-x-xxxxx-x', active:true}]);
   const [modal, setModal] = useState(false);
   const [accountName, setAccountName] = useState('');
@@ -27,7 +27,7 @@ export default function Dashboard() {
   const [alertSound, setAlertSound] = useState(true);
   const [testAlert, setTestAlert] = useState(false);
   const [testAmount, setTestAmount] = useState('100');
-  const toggle = (id: string) => setEnabled(p => ({...p, [id]: !p[id as keyof typeof p]}));
+  const toggle = (id: string) => { setEnabled(previous => ({ ...previous, [id]: !previous[id] })); };
   const title = navItems.find(n=>n.id===active)?.label || 'ภาพรวม';
   return (
     <main className="admin-app">

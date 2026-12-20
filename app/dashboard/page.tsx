@@ -22,13 +22,15 @@ export default function Dashboard() {
   const [profileBusy, setProfileBusy] = useState(true);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileNotice, setProfileNotice] = useState('');
-  const [tmConnected, setTmConnected] = useState(false);
-  const [enabled, setEnabled] = useState({ truemoney: true, promptpay: true, gift: true });
-  const [accounts, setAccounts] = useState([{name:'บัญชีตัวอย่างสำหรับแสดงผล', type:'PromptPay', masked:'xxx-x-xxxxx-x', active:true}]);
+  const [channelId, setChannelId] = useState('');
+  const [enabled, setEnabled] = useState({ truemoney: false, promptpay: false, gift: false, bank: false });
+  const [accounts, setAccounts] = useState<Array<{id:string;name:string;type:string;masked:string;active:boolean;provider:string}>>([]);
+  const [accountSaving, setAccountSaving] = useState(false);
+  const [accountNotice, setAccountNotice] = useState('');
   const [modal, setModal] = useState(false);
   const [accountName, setAccountName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
-  const [accountType, setAccountType] = useState('PromptPay');
+  const [accountType, setAccountType] = useState('promptpay');
   const [alertName, setAlertName] = useState('GawinMinho');
   const [alertTitle, setAlertTitle] = useState('ขอบคุณที่โดเนท!');
   const [alertDuration, setAlertDuration] = useState('8');
@@ -99,6 +101,13 @@ export default function Dashboard() {
         setCreatorHandle(profile.handle || '');
         setCreatorName(profile.display_name || 'Creator');
         setCreatorBio(profile.bio || '');
+      }
+      const { data: channel } = await supabase.from('creator_channels').select('id,allow_promptpay,allow_truemoney,allow_gift,allow_bank_transfer').eq('owner_user_id', user.id).maybeSingle();
+      if (channel && alive) {
+        setChannelId(channel.id);
+        setEnabled({ promptpay: !!channel.allow_promptpay, truemoney: !!channel.allow_truemoney, gift: !!channel.allow_gift, bank: !!channel.allow_bank_transfer });
+        const { data: savedAccounts } = await supabase.from('creator_payment_accounts').select('id,provider,account_label,account_identifier,is_active').eq('channel_id', channel.id).order('created_at', { ascending: true });
+        if (alive && savedAccounts) setAccounts(savedAccounts.map((a:any)=>({id:a.id,name:a.account_label,type:a.provider,masked:a.account_identifier ? '•••• '+String(a.account_identifier).slice(-4) : 'ยังไม่ระบุเลขบัญชี',active:!!a.is_active,provider:a.provider})));
       }
       setProfileBusy(false);
     }
@@ -197,14 +206,43 @@ export default function Dashboard() {
     setReadName(true); setReadAmount(true); setReadMessage(true); setMaxMessageLength('200');
   }
 
-  function toggle(id: string) {
-    setEnabled(function (previous) {
-      return {
-        truemoney: id === 'truemoney' ? !previous.truemoney : previous.truemoney,
-        promptpay: id === 'promptpay' ? !previous.promptpay : previous.promptpay,
-        gift: id === 'gift' ? !previous.gift : previous.gift
-      };
-    });
+  async function toggle(id: string) {
+    if (!channelId) { window.alert('ยังไม่พบช่องรับเงินของบัญชีนี้'); return; }
+    const column = id === 'bank' ? 'allow_bank_transfer' : id === 'promptpay' ? 'allow_promptpay' : id === 'gift' ? 'allow_gift' : 'allow_truemoney';
+    const next = !enabled[id as keyof typeof enabled];
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { window.alert('กรุณาเข้าสู่ระบบใหม่'); return; }
+    const { error } = await supabase.from('creator_channels').update({ [column]: next, updated_at: new Date().toISOString() }).eq('owner_user_id', user.id);
+    if (error) { window.alert('บันทึกช่องทางไม่สำเร็จ: ' + error.message); return; }
+    setEnabled(previous => ({ ...previous, [id]: next }));
+  }
+
+  async function savePaymentAccount() {
+    setAccountNotice('');
+    if (!channelId) { setAccountNotice('ไม่พบช่องรับเงิน กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่'); return; }
+    const label = accountName.trim();
+    const identifier = accountNumber.replace(/\\s+/g, '').trim();
+    if (!label || label.length > 80) { setAccountNotice('กรุณากรอกชื่อบัญชีไม่เกิน 80 ตัวอักษร'); return; }
+    if (!identifier || identifier.length > 120) { setAccountNotice('กรุณากรอกเลขบัญชีหรือเบอร์วอลเล็ทให้ถูกต้อง'); return; }
+    setAccountSaving(true);
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('กรุณาเข้าสู่ระบบใหม่');
+      const { data, error } = await supabase.from('creator_payment_accounts').insert({ owner_user_id:user.id, channel_id:channelId, provider:accountType, account_label:label, account_name:label, account_identifier:identifier, is_active:true, verification_mode:'manual' }).select('id,provider,account_label,account_identifier,is_active').single();
+      if (error) throw error;
+      setAccounts(previous=>[...previous,{id:data.id,name:data.account_label,type:data.provider,masked:'•••• '+String(data.account_identifier).slice(-4),active:data.is_active,provider:data.provider}]);
+      setAccountName(''); setAccountNumber(''); setAccountType('promptpay'); setModal(false); setAccountNotice('บันทึกบัญชีรับเงินแล้ว');
+    } catch (error) { setAccountNotice(error instanceof Error ? error.message : 'บันทึกบัญชีไม่สำเร็จ'); }
+    finally { setAccountSaving(false); }
+  }
+
+  async function togglePaymentAccount(id:string, active:boolean) {
+    const supabase=createClient();
+    const {error}=await supabase.from('creator_payment_accounts').update({is_active:!active,updated_at:new Date().toISOString()}).eq('id',id);
+    if(error){window.alert('เปลี่ยนสถานะบัญชีไม่สำเร็จ: '+error.message);return;}
+    setAccounts(previous=>previous.map(account=>account.id===id?{...account,active:!active}:account));
   }
 
   const activeItem = navItems.find(function (item) {
@@ -220,13 +258,13 @@ export default function Dashboard() {
     </aside>
     <section className="admin-main"><header className="admin-topbar"><a className="builder-brand" href="/dashboard"><span className="brand-symbol">M</span><span>minho<small>donate</small></span></a><nav className="builder-top-nav"><a href="/dashboard">⌂ <span>หน้าหลัก</span></a><a href="/dashboard">▤ <span>แผน</span></a><a href="/gawinminho" target="_blank">◎ <span>หน้าโดเนท</span></a><a href="/dashboard">▣ <span>ร้านค้า</span></a><a href="/dashboard">เพิ่มเติม⌄</a></nav><div className="admin-top-right"><div className="mini-avatar">GM</div><span className="admin-status"><i/> ออนไลน์</span></div></header>
       <div className="admin-content"><div className="page-title-row"><div><span className="section-kicker">CREATOR DASHBOARD</span><h1>{title}</h1><p>จัดการระบบโดเนทและการรับเงินของช่อง GawinMinho</p></div><a className="preview-link" href="/gawinminho" target="_blank">เปิดหน้าโดเนท ↗</a></div>
-        <div className="prototype-warning"><span>ⓘ</span><div><b>โหมดตัวอย่าง — ยังไม่มีการบันทึกข้อมูลจริง</b><p>การตั้งค่าที่เปลี่ยนในหน้านี้จะอยู่ชั่วคราวในเบราว์เซอร์เท่านั้น ยังไม่เชื่อมต่อระบบล็อกอิน ฐานข้อมูล หรือผู้ให้บริการชำระเงินจริง</p></div></div>
+        <div className="prototype-warning"><span>ⓘ</span><div><b>การตั้งค่าบัญชีและช่องทางบันทึกลงฐานข้อมูลแล้ว</b><p>การรับชำระเงินจริงและการตรวจสอบธุรกรรมยังต้องเชื่อมต่อผู้ให้บริการก่อนเปิดรับเงิน</p></div></div>
         {active==='profile' && <div className="channel-provider-card settings-form"><h2>โปรไฟล์ครีเอเตอร์</h2><p>ข้อมูลบัญชีและ URL สำหรับหน้าโดเนทของคุณ</p><label>อีเมลบัญชี<input readOnly value={creatorEmail}/></label><label>ชื่อครีเอเตอร์<input value={creatorName} onChange={e=>setCreatorName(e.target.value)} maxLength={60}/></label><label>ชื่อช่อง / URL<input value={creatorHandle} onChange={e=>setCreatorHandle(e.target.value.toLowerCase())} maxLength={32}/><small className="block-sub">URL: https://minhodonate.vercel.app/{creatorHandle || 'your-channel'}</small></label><label>คำแนะนำตัว<textarea value={creatorBio} onChange={e=>setCreatorBio(e.target.value)} maxLength={300}/></label><button className="solid-small" onClick={saveCreatorProfile} disabled={profileSaving || profileBusy}>{profileSaving?'กำลังบันทึก…':'บันทึกโปรไฟล์'}</button>{profileNotice && <p className="alert-hint" role="status">{profileNotice}</p>}</div>}
         {active==='channel' && <><div className="admin-section-heading"><div><h2>จัดการช่องทางการโดเนท</h2><p>เชื่อมต่อและเปิด / ปิดช่องทางที่ต้องการให้ผู้ชมใช้สนับสนุน</p></div><span className="count-pill">3 CHANNELS</span></div>
-          <div className="channel-provider-card"><div className="provider-head"><div className="provider-brand"><span className="provider-logo tm-logo">T</span><div><b>TrueMoney</b><small>TRUE MONEY WALLET CONNECTION</small></div></div><span className={tmConnected?'status-connected':'status-offline'}><i/>{tmConnected?'เชื่อมต่อแล้ว':'ยังไม่ได้เชื่อมต่อ'}</span></div><p className="provider-desc">เชื่อมต่อบัญชี TrueMoney เพื่อรับยอดโดเนทและซองของขวัญจากผู้ชม</p><button className="outline-action" onClick={()=>setTmConnected(!tmConnected)}>{tmConnected?'ยกเลิกการเชื่อมต่อ (ตัวอย่าง)':'เชื่อมต่อ TrueMoney +'}</button><div className="provider-subchannels"><div className="subchannel-heading">ช่องทางย่อยของ TrueMoney</div>{[{id:'truemoney',name:'TrueMoney Wallet',desc:'รับเงินผ่านวอลเล็ท'},{id:'gift',name:'TrueMoney Gift Envelope',desc:'รับเงินผ่านซองของขวัญ'}].map(c=><div className="channel-row" key={c.id}><div className="channel-symbol">{c.id==='gift'?'▧':'฿'}</div><div className="channel-info"><b>{c.name}</b><small>{c.desc}</small></div><button className={enabled[c.id as keyof typeof enabled]?'switch on':'switch'} onClick={()=>toggle(c.id)} aria-label={'toggle '+c.name}><i/></button></div>)}</div></div>
-          <div className="channel-provider-card"><div className="provider-head"><div className="provider-brand"><span className="provider-logo pp-logo">▦</span><div><b>PromptPay</b><small>THAI QR PAYMENT</small></div></div><span className="status-offline"><i/>ยังไม่ตั้งค่าบัญชี</span></div><p className="provider-desc">ให้ผู้ชมสแกน QR เพื่อชำระผ่านแอปธนาคารหรือแอปที่รองรับ</p><div className="channel-row standalone"><div className="channel-symbol">▦</div><div className="channel-info"><b>PromptPay QR</b><small>รับชำระผ่านพร้อมเพย์</small></div><button className={enabled.promptpay?'switch on':'switch'} onClick={()=>toggle('promptpay')} aria-label="toggle PromptPay"><i/></button></div></div>
+          <div className="channel-provider-card"><div className="provider-head"><div className="provider-brand"><span className="provider-logo tm-logo">T</span><div><b>TrueMoney</b><small>TRUE MONEY WALLET CONNECTION</small></div></div><span className={accounts.some(a=>a.provider==='truemoney'&&a.active)?'status-connected':'status-offline'}><i/>{accounts.some(a=>a.provider==='truemoney'&&a.active)?'ตั้งค่าบัญชีแล้ว':'ยังไม่ได้ตั้งค่าบัญชี'}</span></div><p className="provider-desc">เชื่อมต่อบัญชี TrueMoney เพื่อรับยอดโดเนทและซองของขวัญจากผู้ชม</p><button className="outline-action" onClick={()=>{setAccountType('truemoney');setModal(true)}}>＋ เพิ่มบัญชี TrueMoney</button><div className="provider-subchannels"><div className="subchannel-heading">ช่องทางย่อยของ TrueMoney</div>{[{id:'truemoney',name:'TrueMoney Wallet',desc:'รับเงินผ่านวอลเล็ท'},{id:'gift',name:'TrueMoney Gift Envelope',desc:'รับเงินผ่านซองของขวัญ'}].map(c=><div className="channel-row" key={c.id}><div className="channel-symbol">{c.id==='gift'?'▧':'฿'}</div><div className="channel-info"><b>{c.name}</b><small>{c.desc}</small></div><button className={enabled[c.id as keyof typeof enabled]?'switch on':'switch'} onClick={()=>toggle(c.id)} aria-label={'toggle '+c.name}><i/></button></div>)}</div></div>
+          <div className="channel-provider-card"><div className="provider-head"><div className="provider-brand"><span className="provider-logo pp-logo">▦</span><div><b>PromptPay</b><small>THAI QR PAYMENT</small></div></div><span className={accounts.some(a=>a.provider==='promptpay'&&a.active)?'status-connected':'status-offline'}><i/>{accounts.some(a=>a.provider==='promptpay'&&a.active)?'ตั้งค่าบัญชีแล้ว':'ยังไม่ตั้งค่าบัญชี'}</span></div><p className="provider-desc">ให้ผู้ชมสแกน QR เพื่อชำระผ่านแอปธนาคารหรือแอปที่รองรับ</p><div className="channel-row standalone"><div className="channel-symbol">▦</div><div className="channel-info"><b>PromptPay QR</b><small>รับชำระผ่านพร้อมเพย์</small></div><button className={enabled.promptpay?'switch on':'switch'} onClick={()=>toggle('promptpay')} aria-label="toggle PromptPay"><i/></button></div></div>
         </>}
-        {active==='accounts' && <><div className="admin-section-heading"><div><h2>บัญชีสำหรับตรวจสอบสลิป</h2><p>จัดการบัญชีธนาคารหรือ PromptPay ที่ใช้ตรวจสอบยอดชำระ</p></div><button className="solid-small" onClick={()=>setModal(true)}>＋ เพิ่มบัญชี</button></div><div className="channel-provider-card"><div className="provider-head"><div><b>บัญชีที่เชื่อมต่อ</b><small className="block-sub">CONNECTED VERIFICATION ACCOUNTS</small></div><span className="count-pill">{accounts.length} ACCOUNTS</span></div>{accounts.map((a,i)=><div className="account-row" key={i}><div className="account-icon">▣</div><div className="channel-info"><b>{a.name}</b><small>{a.type} · {a.masked}</small></div><span className={a.active?'status-connected':'status-offline'}><i/>{a.active?'เปิดใช้งาน':'ปิดใช้งาน'}</span><button className="text-action" onClick={()=>setAccounts(prev=>prev.map((x,j)=>j===i?{...x,active:!x.active}:x))}>{a.active?'ปิด':'เปิด'}</button></div>)}{accounts.length===0&&<p className="empty-state">ยังไม่มีบัญชีที่เพิ่มไว้</p>}</div></>}
+        {active==='accounts' && <><div className="admin-section-heading"><div><h2>บัญชีสำหรับตรวจสอบสลิป</h2><p>จัดการบัญชีธนาคารหรือ PromptPay ที่ใช้ตรวจสอบยอดชำระ</p></div><button className="solid-small" onClick={()=>setModal(true)}>＋ เพิ่มบัญชี</button></div><div className="channel-provider-card"><div className="provider-head"><div><b>บัญชีที่เชื่อมต่อ</b><small className="block-sub">CONNECTED VERIFICATION ACCOUNTS</small></div><span className="count-pill">{accounts.length} ACCOUNTS</span></div>{accounts.map((a)=><div className="account-row" key={a.id}><div className="account-icon">▣</div><div className="channel-info"><b>{a.name}</b><small>{a.type} · {a.masked}</small></div><span className={a.active?'status-connected':'status-offline'}><i/>{a.active?'เปิดใช้งาน':'ปิดใช้งาน'}</span><button className="text-action" onClick={()=>togglePaymentAccount(a.id,a.active)}>{a.active?'ปิด':'เปิด'}</button></div>)}{accounts.length===0&&<p className="empty-state">ยังไม่มีบัญชีที่เพิ่มไว้</p>}</div></>}
         {active==='overview' && <div className="overview-grid"><div className="metric-card"><small>DONATION TOTAL</small><b>฿0.00</b><span>ยอดโดเนทรวม</span></div><div className="metric-card"><small>DONATION COUNT</small><b>0</b><span>จำนวนรายการ</span></div><div className="metric-card"><small>PAYMENT CHANNELS</small><b>0 / 3</b><span>ช่องทางที่พร้อมรับเงินจริง</span></div><div className="channel-provider-card wide-card"><h2>เริ่มต้นใช้งาน MinhoDonate</h2><p>ตั้งค่าช่องทางรับเงิน เพิ่มบัญชีตรวจสอบ และปรับแต่งหน้าสาธารณะก่อนเปิดรับโดเนท</p><button className="solid-small" onClick={()=>setActive('channel')}>ตั้งค่าช่องทางโดเนท →</button></div></div>}
         {active==='page' && <div className="channel-provider-card settings-form"><h2>ปรับแต่งหน้าโดเนท</h2><p>ข้อมูลที่แสดงบนหน้า /gawinminho</p><label>ชื่อครีเอเตอร์<input defaultValue="GawinMinho"/></label><label>ข้อความต้อนรับ<textarea defaultValue="ขอบคุณที่สนับสนุนและเป็นกำลังใจให้กันนะครับ 🤍"/></label><label>ลิงก์หน้าโดเนท<div className="copy-field"><input readOnly value="https://minhodonate.vercel.app/gawinminho"/><button onClick={()=>navigator.clipboard?.writeText('https://minhodonate.vercel.app/gawinminho')}>คัดลอก</button></div></label></div>}
         {active==='history' && <div className="channel-provider-card"><h2>ประวัติการโดเนท</h2><div className="empty-state">ยังไม่มีรายการโดเนท</div></div>}
@@ -291,7 +329,7 @@ export default function Dashboard() {
         </div>}
       </div>
     </section>
-    {modal&&<div className="modal-backdrop" onClick={()=>setModal(false)}><div className="info-modal admin-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setModal(false)}>×</button><span className="section-kicker">ADD VERIFICATION ACCOUNT</span><h3>เพิ่มบัญชีตรวจสอบสลิป</h3><label>ชื่อบัญชี<input value={accountName} onChange={e=>setAccountName(e.target.value)} placeholder="ชื่อเจ้าของบัญชี"/></label><label>ประเภทบัญชี<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option>PromptPay</option><option>ธนาคาร</option></select></label><label>เลขบัญชี / เบอร์พร้อมเพย์<input value={accountNumber} onChange={e=>setAccountNumber(e.target.value)} placeholder="กรอกข้อมูลบัญชี"/></label><p className="modal-caution">ตัวอย่างหน้าจอเท่านั้น อย่ากรอกข้อมูลบัญชีจริงจนกว่าจะเปิดระบบล็อกอินและจัดเก็บข้อมูลอย่างปลอดภัย</p><button className="modal-action" onClick={()=>{if(accountName&&accountNumber){setAccounts(p=>[...p,{name:accountName,type:accountType,masked:'••••••••',active:true}]);setAccountName('');setAccountNumber('');setModal(false)}}}>เพิ่มบัญชีตัวอย่าง</button></div></div>}
+    {modal&&<div className="modal-backdrop" onClick={()=>setModal(false)}><div className="info-modal admin-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setModal(false)}>×</button><span className="section-kicker">ADD VERIFICATION ACCOUNT</span><h3>เพิ่มบัญชีตรวจสอบสลิป</h3><label>ชื่อบัญชี<input value={accountName} onChange={e=>setAccountName(e.target.value)} placeholder="ชื่อเจ้าของบัญชี"/></label><label>ประเภทบัญชี<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="promptpay">PromptPay</option><option value="truemoney">TrueMoney Wallet</option><option value="gift">TrueMoney Gift Envelope</option><option value="bank">บัญชีธนาคาร</option></select></label><label>เลขบัญชี / เบอร์พร้อมเพย์<input value={accountNumber} onChange={e=>setAccountNumber(e.target.value)} placeholder="กรอกข้อมูลบัญชี"/></label><p className="modal-caution">ข้อมูลจะถูกบันทึกในบัญชีของคุณเท่านั้น และเจ้าของช่องเท่านั้นที่จัดการได้</p>{accountNotice && <p className="alert-hint" role="alert">{accountNotice}</p>}<button className="modal-action" disabled={accountSaving} onClick={savePaymentAccount}>{accountSaving?'กำลังบันทึก…':'บันทึกบัญชีรับเงินจริง'}</button></div></div>}
   </main>
   );
 }

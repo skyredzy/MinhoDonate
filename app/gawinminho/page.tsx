@@ -18,6 +18,33 @@ export default function DonatePage() {
   const [alert, setAlert] = useState(true);
   const [anonymous, setAnonymous] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [paymentQr, setPaymentQr] = useState('');
+  const [paymentError, setPaymentError] = useState('');
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const startPayment = async () => {
+    setShowInfo(true);
+    setPaymentQr('');
+    setPaymentError('');
+    if (method !== 'promptpay') {
+      setPaymentError('ช่องทางนี้ยังไม่เชื่อมต่อผู้ให้บริการเงินจริง กรุณาเลือก PromptPay หรือรอการตั้งค่าจากเจ้าของช่อง');
+      return;
+    }
+    setPaymentLoading(true);
+    try {
+      const response = await fetch('/api/payments/promptpay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: selectedAmount }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'ไม่สามารถสร้าง QR ได้');
+      setPaymentQr(data.qrDataUrl);
+    } catch (error) {
+      setPaymentError(error instanceof Error ? error.message : 'เกิดข้อผิดพลาด กรุณาลองใหม่');
+    } finally {
+      setPaymentLoading(false);
+    }
+  };
   const selectedAmount = custom ? Math.max(1, Number(custom) || 1) : amount;
   return (
     <main className="public-page">
@@ -46,13 +73,13 @@ export default function DonatePage() {
             <div className="field-block"><div className="field-label"><label htmlFor="donor-message">ข้อความถึงครีเอเตอร์</label><span>{message.length}/200</span></div><textarea id="donor-message" value={message} onChange={e=>setMessage(e.target.value)} maxLength={200} placeholder="พิมพ์ข้อความให้กำลังใจ..."/></div>
             <div className="field-block"><div className="field-label"><label>เลือกรูปแบบการแจ้งเตือน</label><span>DONATION ALERT</span></div><label className="alert-option"><input type="checkbox" checked={alert} onChange={e=>setAlert(e.target.checked)}/><span className="alert-icon">♫</span><span><b>แสดงข้อความบนหน้าจอสตรีม</b><small>เปิดการแจ้งเตือนโดเนท (ถ้าระบบ Alert เชื่อมต่อแล้ว)</small></span></label></div>
             <div className="field-block"><div className="field-label"><label>ช่องทางการชำระเงิน</label><span>เลือก 1 ช่องทาง</span></div><div className="payment-options">{channels.map(c=><button type="button" key={c.id} onClick={()=>setMethod(c.id)} className={method===c.id?'payment-option selected':'payment-option'}><span className="payment-icon">{c.icon}</span><span className="payment-copy"><b>{c.title}</b><small>{c.desc}</small></span><i className="radio-dot"/></button>)}</div></div>
-            <button type="button" className="donate-submit" onClick={()=>setShowInfo(true)}>ดำเนินการชำระเงิน <b>฿{selectedAmount.toLocaleString('th-TH')}</b><span>→</span></button>
+            <button type="button" className="donate-submit" onClick={startPayment} disabled={paymentLoading}>ดำเนินการชำระเงิน <b>฿{selectedAmount.toLocaleString('th-TH')}</b><span>→</span></button>
             <p className="payment-footnote"><span>⌑</span> การชำระเงินจะเปิดใช้งานเมื่อเจ้าของช่องเชื่อมต่อระบบรับเงินจริงแล้ว</p>
           </div>
         </section>
       </div>
       <footer className="public-footer"><a href="/" className="public-brand"><span className="brand-symbol">M</span><span>MINHODONATE</span></a><span>POWERED BY MINHODONATE · 2026</span><button onClick={()=>setShowInfo(true)}>เงื่อนไขการโดเนท</button></footer>
-      {showInfo && <div className="modal-backdrop" onClick={()=>setShowInfo(false)}><div className="info-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowInfo(false)}>×</button><span className="section-kicker">PAYMENT NOT CONNECTED</span><h3>ระบบรับชำระเงินยังไม่พร้อม</h3><p>หน้านี้เป็นหน้าตัวอย่างการใช้งาน ยังไม่ได้เชื่อมต่อ PromptPay, TrueMoney หรือระบบตรวจสอบธุรกรรมจริง จึงยังไม่สามารถรับเงินได้</p><button className="modal-action" onClick={()=>setShowInfo(false)}>เข้าใจแล้ว</button></div></div>}
+      {showInfo && <div className="modal-backdrop" onClick={()=>setShowInfo(false)}><div className="info-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowInfo(false)}>×</button><span className="section-kicker">{paymentQr ? 'PROMPTPAY PAYMENT' : 'PAYMENT STATUS'}</span><h3>{paymentQr ? 'สแกน QR เพื่อชำระเงิน' : paymentLoading ? 'กำลังสร้างรายการชำระเงิน…' : 'ยังไม่สามารถชำระเงินได้'}</h3>{paymentQr ? <><img className="payment-qr-image" src={paymentQr} alt="PromptPay QR สำหรับชำระเงิน"/><p className="payment-qr-amount">ยอดชำระ ฿{selectedAmount.toLocaleString('th-TH')}</p><p>หลังชำระเงินแล้ว ระบบยังต้องตรวจสอบธุรกรรมจากผู้ให้บริการก่อนยืนยันยอดโดเนท</p></> : <p>{paymentError || 'กำลังเตรียมระบบชำระเงิน กรุณารอสักครู่'}</p>}<button className="modal-action" onClick={()=>setShowInfo(false)}>ปิดหน้าต่าง</button></div></div>}
     </main>
   );
 }

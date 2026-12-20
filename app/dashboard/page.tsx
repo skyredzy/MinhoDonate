@@ -12,7 +12,7 @@ const navItems = [
   { id: 'alert', icon: '♫', label: 'Donation Alert / OBS', mobileLabel: 'แจ้งเตือน' },
 ];
 export default function Dashboard() {
-  const [active, setActive] = useState('channel');
+  const [active, setActive] = useState('alert');
   const [tmConnected, setTmConnected] = useState(false);
   const [enabled, setEnabled] = useState({ truemoney: true, promptpay: true, gift: true });
   const [accounts, setAccounts] = useState([{name:'บัญชีตัวอย่างสำหรับแสดงผล', type:'PromptPay', masked:'xxx-x-xxxxx-x', active:true}]);

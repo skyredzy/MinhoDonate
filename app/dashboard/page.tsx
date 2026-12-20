@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
+import { createClient } from '@/lib/supabase/client';
 
 const navItems = [
   { id: 'overview', icon: '▦', label: 'ภาพรวม', mobileLabel: 'สรุป' },
+  { id: 'profile', icon: '◎', label: 'โปรไฟล์ครีเอเตอร์', mobileLabel: 'โปรไฟล์' },
   { id: 'channel', icon: '◉', label: 'ช่องทางโดเนท', mobileLabel: 'รับเงิน' },
   { id: 'page', icon: '▤', label: 'ปรับแต่งหน้าโดเนท', mobileLabel: 'หน้าโดเนท' },
   { id: 'accounts', icon: '▣', label: 'บัญชีตรวจสอบสลิป', mobileLabel: 'สลิป' },
@@ -13,6 +15,13 @@ const navItems = [
 ];
 export default function Dashboard() {
   const [active, setActive] = useState('alert');
+  const [creatorName, setCreatorName] = useState('Creator');
+  const [creatorHandle, setCreatorHandle] = useState('');
+  const [creatorBio, setCreatorBio] = useState('');
+  const [creatorEmail, setCreatorEmail] = useState('');
+  const [profileBusy, setProfileBusy] = useState(true);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileNotice, setProfileNotice] = useState('');
   const [tmConnected, setTmConnected] = useState(false);
   const [enabled, setEnabled] = useState({ truemoney: true, promptpay: true, gift: true });
   const [accounts, setAccounts] = useState([{name:'บัญชีตัวอย่างสำหรับแสดงผล', type:'PromptPay', masked:'xxx-x-xxxxx-x', active:true}]);
@@ -77,6 +86,52 @@ export default function Dashboard() {
       }
     } catch {}
   }, []);
+  useEffect(() => {
+    let alive = true;
+    const supabase = createClient();
+    async function loadCreator() {
+      const { data: { user }, error } = await supabase.auth.getUser();
+      if (error || !user) { window.location.replace('/login'); return; }
+      if (!alive) return;
+      setCreatorEmail(user.email || '');
+      const { data: profile } = await supabase.from('creator_profiles').select('handle,display_name,bio').eq('user_id', user.id).maybeSingle();
+      if (profile && alive) {
+        setCreatorHandle(profile.handle || '');
+        setCreatorName(profile.display_name || 'Creator');
+        setCreatorBio(profile.bio || '');
+      }
+      setProfileBusy(false);
+    }
+    void loadCreator();
+    return () => { alive = false; };
+  }, []);
+
+  async function saveCreatorProfile() {
+    setProfileSaving(true); setProfileNotice('');
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('กรุณาเข้าสู่ระบบอีกครั้ง');
+      const handle = creatorHandle.trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(handle)) throw new Error('ชื่อช่องต้องมี 3–32 ตัว และใช้ a-z, 0-9, _ หรือ -');
+      const displayName = creatorName.trim();
+      if (!displayName || displayName.length > 60) throw new Error('กรุณาระบุชื่อครีเอเตอร์ไม่เกิน 60 ตัวอักษร');
+      const { error } = await supabase.from('creator_profiles').update({ handle, display_name: displayName, bio: creatorBio.trim(), updated_at: new Date().toISOString() }).eq('user_id', user.id);
+      if (error) throw error;
+      const { error: channelError } = await supabase.from('creator_channels').update({ slug: handle, display_name: displayName, updated_at: new Date().toISOString() }).eq('owner_user_id', user.id);
+      if (channelError) throw channelError;
+      setProfileNotice('บันทึกโปรไฟล์แล้ว');
+    } catch (e) {
+      setProfileNotice(e instanceof Error ? e.message : 'บันทึกไม่สำเร็จ');
+    } finally { setProfileSaving(false); }
+  }
+
+  async function signOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    window.location.assign('/login');
+  }
+
   const [testMessage, setTestMessage] = useState('ติดตามมานานแล้วครับ FC มาก ๆ ครับ ใช้งานแบบนี้ต่อไปเรื่อย ๆ นะครับผม');
   const alertStyles = [
     { id: 'main', label: 'Main' }, { id: 'flex', label: 'Flex' }, { id: 'notification', label: 'Notification' },
@@ -159,13 +214,14 @@ export default function Dashboard() {
   return (
     <main className={`admin-app ${active === 'alert' ? 'widget-builder-app' : ''}`}>
     <aside className="admin-sidebar"><a href="/" className="admin-logo"><span className="brand-symbol">M</span><span>MINHODONATE<small>CREATOR CENTER</small></span></a>
-      <div className="admin-profile"><div className="admin-avatar">GM</div><div><b>GawinMinho</b><small>Creator account</small></div><span className="profile-dots">•••</span></div>
+      <div className="admin-profile"><div className="admin-avatar">GM</div><div><b>{creatorName}</b><small>{creatorEmail || 'Creator account'}</small></div><span className="profile-dots">•••</span></div>
       <div className="sidebar-label">WORKSPACE</div><nav className="admin-nav">{navItems.map(n=><button key={n.id} onClick={()=>setActive(n.id)} className={active===n.id?'current':''}><span className="nav-icon">{n.icon}</span><span className="nav-label">{n.label}</span><span className="nav-mobile-label">{n.mobileLabel}</span>{active===n.id&&<i/>}</button>)}</nav>
-      <div className="sidebar-bottom"><a href="/gawinminho" target="_blank">↗ ดูหน้าโดเนทสาธารณะ</a><div className="sidebar-version">MINHODONATE <span>v0.2 PREVIEW</span></div></div>
+      <div className="sidebar-bottom"><a href={'/' + (creatorHandle || 'gawinminho')} target="_blank">↗ ดูหน้าโดเนทสาธารณะ</a><button className="text-action" onClick={signOut}>ออกจากระบบ</button><div className="sidebar-version">MINHODONATE <span>ACCOUNT</span></div></div>
     </aside>
     <section className="admin-main"><header className="admin-topbar"><a className="builder-brand" href="/dashboard"><span className="brand-symbol">M</span><span>minho<small>donate</small></span></a><nav className="builder-top-nav"><a href="/dashboard">⌂ <span>หน้าหลัก</span></a><a href="/dashboard">▤ <span>แผน</span></a><a href="/gawinminho" target="_blank">◎ <span>หน้าโดเนท</span></a><a href="/dashboard">▣ <span>ร้านค้า</span></a><a href="/dashboard">เพิ่มเติม⌄</a></nav><div className="admin-top-right"><div className="mini-avatar">GM</div><span className="admin-status"><i/> ออนไลน์</span></div></header>
       <div className="admin-content"><div className="page-title-row"><div><span className="section-kicker">CREATOR DASHBOARD</span><h1>{title}</h1><p>จัดการระบบโดเนทและการรับเงินของช่อง GawinMinho</p></div><a className="preview-link" href="/gawinminho" target="_blank">เปิดหน้าโดเนท ↗</a></div>
         <div className="prototype-warning"><span>ⓘ</span><div><b>โหมดตัวอย่าง — ยังไม่มีการบันทึกข้อมูลจริง</b><p>การตั้งค่าที่เปลี่ยนในหน้านี้จะอยู่ชั่วคราวในเบราว์เซอร์เท่านั้น ยังไม่เชื่อมต่อระบบล็อกอิน ฐานข้อมูล หรือผู้ให้บริการชำระเงินจริง</p></div></div>
+        {active==='profile' && <div className="channel-provider-card settings-form"><h2>โปรไฟล์ครีเอเตอร์</h2><p>ข้อมูลบัญชีและ URL สำหรับหน้าโดเนทของคุณ</p><label>อีเมลบัญชี<input readOnly value={creatorEmail}/></label><label>ชื่อครีเอเตอร์<input value={creatorName} onChange={e=>setCreatorName(e.target.value)} maxLength={60}/></label><label>ชื่อช่อง / URL<input value={creatorHandle} onChange={e=>setCreatorHandle(e.target.value.toLowerCase())} maxLength={32}/><small className="block-sub">URL: https://minhodonate.vercel.app/{creatorHandle || 'your-channel'}</small></label><label>คำแนะนำตัว<textarea value={creatorBio} onChange={e=>setCreatorBio(e.target.value)} maxLength={300}/></label><button className="solid-small" onClick={saveCreatorProfile} disabled={profileSaving || profileBusy}>{profileSaving?'กำลังบันทึก…':'บันทึกโปรไฟล์'}</button>{profileNotice && <p className="alert-hint" role="status">{profileNotice}</p>}</div>}
         {active==='channel' && <><div className="admin-section-heading"><div><h2>จัดการช่องทางการโดเนท</h2><p>เชื่อมต่อและเปิด / ปิดช่องทางที่ต้องการให้ผู้ชมใช้สนับสนุน</p></div><span className="count-pill">3 CHANNELS</span></div>
           <div className="channel-provider-card"><div className="provider-head"><div className="provider-brand"><span className="provider-logo tm-logo">T</span><div><b>TrueMoney</b><small>TRUE MONEY WALLET CONNECTION</small></div></div><span className={tmConnected?'status-connected':'status-offline'}><i/>{tmConnected?'เชื่อมต่อแล้ว':'ยังไม่ได้เชื่อมต่อ'}</span></div><p className="provider-desc">เชื่อมต่อบัญชี TrueMoney เพื่อรับยอดโดเนทและซองของขวัญจากผู้ชม</p><button className="outline-action" onClick={()=>setTmConnected(!tmConnected)}>{tmConnected?'ยกเลิกการเชื่อมต่อ (ตัวอย่าง)':'เชื่อมต่อ TrueMoney +'}</button><div className="provider-subchannels"><div className="subchannel-heading">ช่องทางย่อยของ TrueMoney</div>{[{id:'truemoney',name:'TrueMoney Wallet',desc:'รับเงินผ่านวอลเล็ท'},{id:'gift',name:'TrueMoney Gift Envelope',desc:'รับเงินผ่านซองของขวัญ'}].map(c=><div className="channel-row" key={c.id}><div className="channel-symbol">{c.id==='gift'?'▧':'฿'}</div><div className="channel-info"><b>{c.name}</b><small>{c.desc}</small></div><button className={enabled[c.id as keyof typeof enabled]?'switch on':'switch'} onClick={()=>toggle(c.id)} aria-label={'toggle '+c.name}><i/></button></div>)}</div></div>
           <div className="channel-provider-card"><div className="provider-head"><div className="provider-brand"><span className="provider-logo pp-logo">▦</span><div><b>PromptPay</b><small>THAI QR PAYMENT</small></div></div><span className="status-offline"><i/>ยังไม่ตั้งค่าบัญชี</span></div><p className="provider-desc">ให้ผู้ชมสแกน QR เพื่อชำระผ่านแอปธนาคารหรือแอปที่รองรับ</p><div className="channel-row standalone"><div className="channel-symbol">▦</div><div className="channel-info"><b>PromptPay QR</b><small>รับชำระผ่านพร้อมเพย์</small></div><button className={enabled.promptpay?'switch on':'switch'} onClick={()=>toggle('promptpay')} aria-label="toggle PromptPay"><i/></button></div></div>

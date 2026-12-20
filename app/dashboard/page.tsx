@@ -37,7 +37,7 @@ export default function Dashboard() {
   useEffect(() => {
     try {
       const savedVoice = window.localStorage.getItem('minhodonate-alert-voice');
-      if (savedVoice && ['premwadee', 'niwat', 'siri'].includes(savedVoice)) setAlertVoice(savedVoice);
+      if (savedVoice && ['premwadee', 'niwat', 'siri', 'botnoi-ava', 'botnoi-smoke', 'botnoi-bow', 'botnoi-neo'].includes(savedVoice)) setAlertVoice(savedVoice);
     } catch {}
   }, []);
   const [testMessage, setTestMessage] = useState('ติดตามมานานแล้วครับ FC มาก ๆ ครับ ใช้งานแบบนี้ต่อไปเรื่อย ๆ นะครับผม');
@@ -146,6 +146,10 @@ export default function Dashboard() {
                   <option value="premwadee">เปรมวดี — ผู้หญิง (Edge Neural)</option>
                   <option value="niwat">นิวัฒน์ — ผู้ชาย (Edge Neural)</option>
                   <option value="siri">สิริ — แบบดั้งเดิม (Google TTS)</option>
+                  <option value="botnoi-ava">Botnoi Ava — ผู้หญิง (Premium)</option>
+                  <option value="botnoi-smoke">Botnoi Smoke — ผู้ชาย (Premium)</option>
+                  <option value="botnoi-bow">Botnoi Bow — ผู้หญิง (Premium)</option>
+                  <option value="botnoi-neo">Botnoi Neo — ผู้ชาย (Premium)</option>
                 </select></label>
                 <button type="button" className="outline-action" onClick={previewVoice} disabled={voicePreviewing}>{voicePreviewing ? 'กำลังเล่นตัวอย่าง…' : '🔊 ทดลองฟังเสียง'}</button>
                 <small className="block-sub">เสียงสร้างจากเซิร์ฟเวอร์และเล่นหลังเมโลดี้ 5 โน้ต</small>

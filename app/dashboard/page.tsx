@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const navItems = [
   { id: 'overview', icon: '▦', label: 'ภาพรวม', mobileLabel: 'สรุป' },
@@ -108,7 +108,7 @@ export default function Dashboard() {
     setUploadError('');
     const allowed = kind === 'image' ? /^image\\/(png|jpeg|gif|webp)$/ : /^audio\\/(mpeg|mp3|wav|x-wav|ogg|webm)$/;
     if (!allowed.test(file.type)) { setUploadError(kind === 'image' ? 'รองรับ PNG, JPG, GIF และ WEBP เท่านั้น' : 'รองรับ MP3, WAV, OGG และ WEBM เท่านั้น'); return; }
-    if (file.size > 1024 * 1024) { setUploadError('ไฟล์มีขนาดเกิน 1 MB กรุณาเลือกไฟล์ที่เล็กกว่านี้'); return; }
+    if (file.size > 512 * 1024) { setUploadError('ไฟล์มีขนาดเกิน 512 KB เพื่อให้ลิงก์ OBS ใช้งานได้เสถียร กรุณาเลือกไฟล์ที่เล็กกว่านี้'); return; }
     const reader = new FileReader();
     reader.onload = () => { if (typeof reader.result === 'string') callback(reader.result); };
     reader.onerror = () => setUploadError('อ่านไฟล์ไม่สำเร็จ กรุณาลองใหม่');
@@ -126,7 +126,7 @@ export default function Dashboard() {
     }});
     channel.close();
     if (testCooldown.current) clearTimeout(testCooldown.current);
-    testCooldown.current = setTimeout(() => setTestSending(false), Math.max(5000, Math.min(35000, (Number(alertDuration) || 8) * 1000 + 5000)));
+    testCooldown.current = setTimeout(() => setTestSending(false), Math.max(10000, Math.min(55000, (Number(alertDuration) || 8) * 1000 + 10000)));
   }
   function resetAlert() {
     setAlertStyle('main'); setAlertPos('center'); setAlertMin('5'); setAlertGif(''); setAlertSoundUrl('');
@@ -173,7 +173,7 @@ export default function Dashboard() {
             <div className="widget-left">
               <div className="channel-provider-card widget-stage-card">
                 <div className="widget-stage"><iframe key={previewSrc} src={previewSrc} title="Alert preview" className="widget-stage-frame"/></div>
-                <div className="widget-actions"><button className="text-action" onClick={resetAlert}>↻ รีเซ็ตค่าเริ่มต้น</button><span className="widget-actions-right"><button className="outline-action" onClick={sendTestDonation}>▶ Preview (เล่นเสียง)</button><button className="solid-small" onClick={()=>{try{window.localStorage.setItem('minhodonate-alert-voice',alertVoice);window.localStorage.setItem('minhodonate-alert-settings',JSON.stringify({alertTitle,alertDuration,alertTheme,alertTts,alertVoice,alertSound,alertStyle,alertPos,alertMin,alertGif,alertSoundUrl,alertSoundVolume,alertTtsVolume,alertRate,alertPitch,readName,readAmount,readMessage,maxMessageLength}))}catch{}setAlertSaved(true);setTimeout(()=>setAlertSaved(false),1800)}}>{alertSaved?'✓ บันทึกแล้ว':'บันทึก'}</button></span></div>
+                <div className="widget-actions"><button className="text-action" onClick={resetAlert}>↻ รีเซ็ตค่าเริ่มต้น</button><span className="widget-actions-right"><button className="outline-action" onClick={sendTestDonation} disabled={testSending || voicePreviewing}>{testSending ? 'กำลังทดสอบ… กรุณารอ' : '▶ Preview (เล่นเสียง)'}</button><button className="solid-small" onClick={()=>{try{window.localStorage.setItem('minhodonate-alert-voice',alertVoice);window.localStorage.setItem('minhodonate-alert-settings',JSON.stringify({alertTitle,alertDuration,alertTheme,alertTts,alertVoice,alertSound,alertStyle,alertPos,alertMin,alertGif,alertSoundUrl,alertSoundVolume,alertTtsVolume,alertRate,alertPitch,readName,readAmount,readMessage,maxMessageLength}))}catch{}setAlertSaved(true);setTimeout(()=>setAlertSaved(false),1800)}}>{alertSaved?'✓ บันทึกแล้ว':'บันทึก'}</button></span></div>
               </div>
               <div className="channel-provider-card widget-url-card">
                 <b>Donate Alert Widget</b><small className="block-sub">คัดลอกลิงก์นี้ไปวางเป็น Browser Source ใน OBS (แนะนำ 1920 × 1080)</small>
@@ -198,7 +198,7 @@ export default function Dashboard() {
                 <label>ธีมสี<select value={alertTheme} onChange={e=>setAlertTheme(e.target.value)}><option value="lime">Minho Lime</option><option value="purple">Neon Purple</option><option value="blue">Cyber Blue</option><option value="pink">Candy Pink</option></select></label>
                 <label>แสดงนาน<select value={alertDuration} onChange={e=>setAlertDuration(e.target.value)}><option value="4">4 วินาที</option><option value="6">6 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option></select></label>
               </div>
-              <label>รูปภาพ / GIF จากเครื่อง<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file)readLocalFile(file,'image',setAlertGif);e.currentTarget.value='';}}/><small className="block-sub">{alertGif?'เลือกไฟล์แล้ว ✓':'เลือก PNG, JPG, GIF หรือ WEBP (ไม่เกิน 1 MB)'}</small>{alertGif && <button type="button" className="outline-action" onClick={()=>setAlertGif('')}>นำรูปออก</button>}</label>
+              <label>รูปภาพ / GIF จากเครื่อง<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file)readLocalFile(file,'image',setAlertGif);e.currentTarget.value='';}}/><small className="block-sub">{alertGif?'เลือกไฟล์แล้ว ✓':'เลือก PNG, JPG, GIF หรือ WEBP (ไม่เกิน 512 KB)'}</small>{alertGif && <button type="button" className="outline-action" onClick={()=>setAlertGif('')}>นำรูปออก</button>}</label>
               <div className="alert-toggle-row"><div><b>เสียงแจ้งเตือน</b><small>เล่นเสียงเมื่อมีโดเนทเข้ามา</small></div><button className={alertSound?'switch on':'switch'} onClick={()=>setAlertSound(v=>!v)} aria-label="เปิดปิดเสียงแจ้งเตือน"><i/></button></div>
               {alertSound && <div className="tts-voice-picker">
                 <label>ไฟล์เสียงแจ้งเตือนจากเครื่อง<input type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/ogg,audio/webm" onChange={e=>{const file=e.target.files?.[0];if(file)readLocalFile(file,'audio',setAlertSoundUrl);e.currentTarget.value='';}}/><small className="block-sub">{alertSoundUrl?'เลือกไฟล์เสียงแล้ว ✓':'เลือก MP3, WAV, OGG หรือ WEBM (ไม่เกิน 1 MB) — เว้นว่างใช้เสียงเหรียญ'}</small>{alertSoundUrl && <button type="button" className="outline-action" onClick={()=>setAlertSoundUrl('')}>นำเสียงออก</button>}</label>

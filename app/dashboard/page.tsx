@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { upload } from '@vercel/blob/client';
 
 const navItems = [
   { id: 'overview', icon: '▦', label: 'ภาพรวม', mobileLabel: 'สรุป' },
@@ -104,15 +105,21 @@ export default function Dashboard() {
     catch { finish(); window.alert('เบราว์เซอร์ไม่สามารถเล่นเสียงตัวอย่างได้'); }
   }
 
-  function readLocalFile(file: File, kind: 'image' | 'audio', callback: (data: string) => void) {
+  async function readLocalFile(file: File, kind: 'image' | 'audio', callback: (url: string) => void) {
     setUploadError('');
     const allowed = kind === 'image' ? /^image\/(png|jpeg|gif|webp)$/ : /^audio\/(mpeg|mp3|wav|x-wav|ogg|webm)$/;
     if (!allowed.test(file.type)) { setUploadError(kind === 'image' ? 'รองรับ PNG, JPG, GIF และ WEBP เท่านั้น' : 'รองรับ MP3, WAV, OGG และ WEBM เท่านั้น'); return; }
-    if (file.size > 512 * 1024) { setUploadError('ไฟล์มีขนาดเกิน 512 KB เพื่อให้ลิงก์ OBS ใช้งานได้เสถียร กรุณาเลือกไฟล์ที่เล็กกว่านี้'); return; }
-    const reader = new FileReader();
-    reader.onload = () => { if (typeof reader.result === 'string') callback(reader.result); };
-    reader.onerror = () => setUploadError('อ่านไฟล์ไม่สำเร็จ กรุณาลองใหม่');
-    reader.readAsDataURL(file);
+    if (file.size > 5 * 1024 * 1024) { setUploadError('ไฟล์มีขนาดเกิน 5 MB'); return; }
+    try {
+      const blob = await upload('donation-alerts/' + file.name, file, {
+        access: 'public',
+        handleUploadUrl: '/api/alert-media/upload',
+        clientPayload: JSON.stringify({ mediaType: kind }),
+      });
+      callback(blob.url);
+    } catch (error) {
+      setUploadError(error instanceof Error ? 'อัปโหลดไม่สำเร็จ: ' + error.message : 'อัปโหลดไฟล์ไม่สำเร็จ กรุณาลองใหม่');
+    }
   }
 
   function sendTestDonation() {

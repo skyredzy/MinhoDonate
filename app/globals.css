@@ -557,3 +557,6 @@ h1,h2,h3,h4,b,strong,label,.auth-submit{font-weight:700}
  .payment-verification-row>div{flex:1 1 calc(100% - 55px)}
  .payment-edit-action{margin-left:42px}
 }
+
+
+.promptpay-qr-scan{display:flex;flex-direction:column;gap:7px;margin:4px 0 12px;padding:13px;border:1px dashed #514a75;border-radius:11px;background:#17142e}.promptpay-qr-scan b{font-size:12px;color:#f4f2ff}.promptpay-qr-scan small,.promptpay-qr-scan span{font-size:10px;line-height:1.55;color:#aaa4c5}.promptpay-qr-scan input[type=file]{width:100%;min-width:0;color:#dcd8f0;font:500 11px Kanit}.promptpay-qr-scan span{color:#b9e98b}

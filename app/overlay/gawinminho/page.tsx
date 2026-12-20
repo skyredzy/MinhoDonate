@@ -103,32 +103,90 @@ export default function DonationOverlay() {
   }, []);
 
   const speak = useCallback(async (donation: Donation) => {
-    const messageText = (donation.message || '').trim();
-    if (!settings.tts || !messageText) return;
-    if (!('speechSynthesis' in window)) { await speakWithAudio(messageText); return; }
+    if (!settings.tts) return;
+
+    // Read the donor, amount and message together. Still read a donation when
+    // the donor leaves the message empty.
+    const donorName = (donation.name || 'ผู้สนับสนุน').trim();
+    const amount = Math.max(0, Number(donation.amount) || 0);
+    const message = (donation.message || '').trim();
+    const speechText = [
+      'ขอบคุณ',
+      donorName,
+      'โดเนท',
+      amount.toLocaleString('th-TH'),
+      'บาท',
+      message,
+    ].filter(Boolean).join(' ');
+    if (!speechText.trim()) return;
+
+    if (!('speechSynthesis' in window)) {
+      await speakWithAudio(speechText);
+      return;
+    }
+
     const synth = window.speechSynthesis;
     const voices = await loadVoices();
     const thaiVoices = voices.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith('th'));
     const thaiVoice = thaiVoices.find(v => /premwadee|pattara|google|siri|female|หญิง/i.test(v.name)) || thaiVoices[0];
-    if (!thaiVoice) { await speakWithAudio(messageText); return; }
+
+    // Use the browser's Thai voice when available. If not, use the audio fallback.
+    if (!thaiVoice) {
+      await speakWithAudio(speechText);
+      return;
+    }
+
     await new Promise<void>(resolve => {
-      const speech = new SpeechSynthesisUtterance(messageText);
-      utteranceRef.current = speech; // keep a reference: Chrome can garbage-collect it and drop the speech
+      const speech = new SpeechSynthesisUtterance(speechText);
+      utteranceRef.current = speech;
       speech.voice = thaiVoice;
       speech.lang = thaiVoice.lang || 'th-TH';
-      speech.rate = 1;
+      speech.rate = 0.95;
       speech.pitch = 1.05;
       speech.volume = 1;
+
       let finished = false;
-      let hasStarted = false;
-      const done = () => { if (!finished) { finished = true; window.clearTimeout(fallback); window.clearInterval(checkSpeakingInterval); resolve(); } };
-      const checkSpeakingInterval = window.setInterval(() => { if (synth.speaking) hasStarted = true; else if (hasStarted) done(); }, 300);
-      const fallback = window.setTimeout(done, Math.max(10000, speech.text.length * 250));
-      speech.onstart = () => { hasStarted = true; };
-      speech.onend = done;
-      speech.onerror = done;
+      let started = false;
+      let fallbackTimer = 0;
+      let startTimer = 0;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(fallbackTimer);
+        window.clearTimeout(startTimer);
+        utteranceRef.current = null;
+        resolve();
+      };
+
+      speech.onstart = () => { started = true; };
+      speech.onend = finish;
+      speech.onerror = () => {
+        // If the browser voice fails before speaking, try the Thai audio fallback.
+        if (!started) {
+          void speakWithAudio(speechText).finally(finish);
+        } else {
+          finish();
+        }
+      };
+
+      fallbackTimer = window.setTimeout(() => {
+        if (!started) {
+          synth.cancel();
+          void speakWithAudio(speechText).finally(finish);
+        } else {
+          finish();
+        }
+      }, Math.max(15000, speechText.length * 350));
+
       synth.cancel();
-      window.setTimeout(() => { synth.resume(); synth.speak(speech); }, 120);
+      synth.resume();
+      startTimer = window.setTimeout(() => {
+        try {
+          synth.speak(speech);
+        } catch {
+          void speakWithAudio(speechText).finally(finish);
+        }
+      }, 150);
     });
   }, [settings.tts, loadVoices, speakWithAudio]);
 

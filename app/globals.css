@@ -254,3 +254,12 @@ body,.public-page,.admin-app{font-weight:600;-webkit-font-smoothing:antialiased}
 
 .widget-test-fields{display:grid;grid-template-columns:1fr 130px;gap:12px}
 .widget-test-card label{display:flex;flex-direction:column;gap:6px}.widget-test-card input{width:100%;box-sizing:border-box}
+
+/* Server-generated Thai TTS voice selector */
+
+.tts-voice-picker{display:flex;flex-direction:column;gap:10px;padding:13px;border:1px solid #e4eadb;border-radius:11px;background:#fbfdf7}
+.tts-voice-picker label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#34402c}
+.tts-voice-picker select{width:100%;min-height:42px;padding:9px 11px;border:1px solid #dfe7d4;border-radius:8px;background:#fff;color:#283222}
+.tts-voice-picker .outline-action{align-self:flex-start}
+.tts-voice-picker .block-sub{line-height:1.5;color:#89927f;font-size:11px}
+.tts-voice-picker button:disabled{opacity:.6;cursor:wait}

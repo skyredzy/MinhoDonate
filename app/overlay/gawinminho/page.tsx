@@ -19,6 +19,7 @@ export default function DonationOverlay() {
   });
   const minRef = useRef(0);
   const [current, setCurrent] = useState<Donation | null>(null);
+  const [shownAmount, setShownAmount] = useState(0);
   const [visible, setVisible] = useState(false);
   const [isObs, setIsObs] = useState(false);
   const queue = useRef<Donation[]>([]);
@@ -34,19 +35,23 @@ export default function DonationOverlay() {
       if (audio.current.state === 'suspended') await audio.current.resume();
       const ctx = audio.current;
       const now = ctx.currentTime;
-      [[1046.5, 0, 0.4], [1318.51, 0.12, 0.4]].forEach(([frequency, offset, length]) => {
+      // 5-note melody: C6 E6 G6 E6 C7 (~2 seconds)
+      const notes: Array<[number, number, number]> = [
+        [1046.5, 0, 0.25], [1318.51, 0.22, 0.25], [1567.98, 0.44, 0.35], [1318.51, 0.78, 0.25], [2093, 1.0, 0.8],
+      ];
+      notes.forEach(([frequency, offset, length]) => {
         const oscillator = ctx.createOscillator();
         const gain = ctx.createGain();
-        oscillator.type = 'sine';
+        oscillator.type = 'triangle';
         oscillator.frequency.setValueAtTime(frequency, now + offset);
-        gain.gain.setValueAtTime(0.3, now + offset);
+        gain.gain.setValueAtTime(0.28, now + offset);
         gain.gain.exponentialRampToValueAtTime(0.001, now + offset + length);
         oscillator.connect(gain);
         gain.connect(ctx.destination);
         oscillator.start(now + offset);
         oscillator.stop(now + offset + length);
       });
-      await wait(600);
+      await wait(1850);
     } catch { /* Audio may be blocked by browser autoplay policy. */ }
   }, []);
 
@@ -72,17 +77,16 @@ export default function DonationOverlay() {
   }, [playCoinChime, settings.sound, settings.soundUrl]);
 
   const speak = useCallback((donation: Donation) => new Promise<void>(resolve => {
-    if (!settings.tts || !('speechSynthesis' in window)) return resolve();
+    const messageText = (donation.message || '').trim();
+    if (!settings.tts || !messageText || !('speechSynthesis' in window)) return resolve();
     const synth = window.speechSynthesis;
     const voices = synth.getVoices();
     const thaiVoice = voices.find(v => v.lang.toLowerCase().startsWith('th') && /siri|google|premwadee|female|หญิง/i.test(v.name))
       || voices.find(v => v.lang.toLowerCase().startsWith('th'));
-    const speech = new SpeechSynthesisUtterance(
-      `${donation.name || 'ผู้ไม่ประสงค์ออกนาม'} ส่งมา ${donation.amount || 0} บาท ${donation.message || ''}`
-    );
+    const speech = new SpeechSynthesisUtterance(messageText);
     if (thaiVoice) speech.voice = thaiVoice;
     speech.lang = 'th-TH';
-    speech.rate = 0.95;
+    speech.rate = 1;
     speech.pitch = 1.05;
     speech.volume = 1;
     let finished = false;
@@ -96,12 +100,24 @@ export default function DonationOverlay() {
     synth.speak(speech);
   }), [settings.tts]);
 
+  const countUp = useCallback((target: number) => {
+    const startedAt = performance.now();
+    const step = (time: number) => {
+      const progress = Math.min((time - startedAt) / 800, 1);
+      setShownAmount(progress < 1 ? Math.floor(progress * target) : target);
+      if (progress < 1) window.requestAnimationFrame(step);
+    };
+    setShownAmount(0);
+    window.requestAnimationFrame(step);
+  }, []);
+
   const runNext = useCallback(async () => {
     if (playing.current || queue.current.length === 0) return;
     playing.current = true;
     const donation = queue.current.shift()!;
     setCurrent(donation);
     setVisible(true);
+    countUp(Number(donation.amount) || 0);
     await playEffect();
     await speak(donation);
     await wait(Math.max(1500, Math.min(30000, settings.duration * 1000)));
@@ -110,7 +126,7 @@ export default function DonationOverlay() {
     setCurrent(null);
     playing.current = false;
     void runNext();
-  }, [playEffect, speak, settings.duration]);
+  }, [playEffect, speak, settings.duration, countUp]);
 
   const enqueue = useCallback((donation: Donation) => {
     if ((donation.amount || 0) < minRef.current) return;
@@ -162,14 +178,14 @@ export default function DonationOverlay() {
           <div className="donation-alert-title">
             <span className="donation-alert-name">{current?.name || 'ผู้สนับสนุน'}</span>
             <span className="donation-alert-verb">{' ส่งมา '}</span>
-            <span className="donation-alert-amount">{(current?.amount || 0).toLocaleString('th-TH')}฿</span>
+            <span className="donation-alert-amount">{shownAmount.toLocaleString('th-TH')}฿</span>
           </div>
           {current?.message?.trim() && <div className="donation-alert-message">{current.message}</div>}
         </div>
       </div>
       {!isObs && !settings.preview && <button className="donation-alert-test" onClick={test}>🔔 ทดสอบ Alert + เสียง</button>}
       <style jsx>{`
-        :global(html),:global(body){background:transparent!important;background-color:transparent!important;overflow:hidden;width:100%;height:100%}.donation-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent;overflow:hidden;pointer-events:none}
+        :global(html),:global(body){background:transparent!important;background-color:transparent!important;overflow:hidden;width:100%;height:100%}.donation-overlay{font-family:'Kanit',sans-serif;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:transparent;overflow:hidden;pointer-events:none}
         .donation-alert{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:900px;opacity:0;transform:scale(.7);transition:opacity .4s ease,transform .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
         .donation-alert.is-visible{opacity:1;transform:scale(1)}
         .donation-alert-gif{width:140px;height:140px;object-fit:contain;margin-bottom:8px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.7))}
@@ -180,9 +196,9 @@ export default function DonationOverlay() {
         .theme-purple .donation-alert-amount{color:#c084fc}.theme-blue .donation-alert-amount{color:#38bdf8}.theme-pink .donation-alert-amount{color:#f9a8d4}
 
         .pos-top{align-items:flex-start}
-        .style-row .donation-alert{flex-direction:row;align-items:center;justify-content:center;gap:16px;text-align:left}
-        .style-row .donation-alert-gif{margin:0;width:110px;height:110px}
-        .style-row .donation-alert-title{font-size:40px}.style-row .donation-alert-message{font-size:26px}
+        .style-flex .donation-alert{flex-direction:row;align-items:center;justify-content:center;gap:16px;text-align:left}
+        .style-flex .donation-alert-gif{margin:0;width:110px;height:110px}
+        .style-flex .donation-alert-title{font-size:40px}.style-flex .donation-alert-message{font-size:26px}
         .style-notification .donation-alert{flex-direction:row;align-items:center;gap:14px;text-align:left;max-width:520px;background:rgba(15,17,28,.92);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:16px 20px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
         .style-notification .donation-alert-gif{width:64px;height:64px;margin:0}
         .style-notification .donation-alert-title{font-size:24px;-webkit-text-stroke:0;text-shadow:none}

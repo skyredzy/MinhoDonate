@@ -251,3 +251,6 @@ body,.public-page,.admin-app{font-weight:600;-webkit-font-smoothing:antialiased}
 .widget-settings label,.widget-url-card label{display:flex;flex-direction:column;gap:6px}
 .widget-settings input,.widget-settings select{width:100%;box-sizing:border-box}
 .widget-url-card .copy-field{display:flex;gap:8px}.widget-url-card .copy-field input{flex:1;min-width:0}
+
+.widget-test-fields{display:grid;grid-template-columns:1fr 130px;gap:12px}
+.widget-test-card label{display:flex;flex-direction:column;gap:6px}.widget-test-card input{width:100%;box-sizing:border-box}

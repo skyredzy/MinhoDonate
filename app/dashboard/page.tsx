@@ -32,8 +32,9 @@ export default function Dashboard() {
   const [alertMin, setAlertMin] = useState('5');
   const [alertGif, setAlertGif] = useState('');
   const [alertSaved, setAlertSaved] = useState(false);
+  const [testMessage, setTestMessage] = useState('ติดตามมานานแล้วครับ FC มาก ๆ ครับ ใช้งานแบบนี้ต่อไปเรื่อย ๆ นะครับผม');
   const alertStyles = [
-    { id: 'main', label: 'Main' }, { id: 'row', label: 'Row' }, { id: 'notification', label: 'Notification' },
+    { id: 'main', label: 'Main' }, { id: 'flex', label: 'Flex' }, { id: 'notification', label: 'Notification' },
     { id: 'lower', label: 'Lower third' }, { id: 'chat', label: 'Chat' }, { id: 'big', label: 'Big amount' },
   ];
   const widgetQuery = 'title=' + encodeURIComponent(alertTitle) + '&duration=' + alertDuration + '&theme=' + alertTheme
@@ -47,7 +48,7 @@ export default function Dashboard() {
     channel.postMessage({ donation: {
       name: alertName.trim() || 'ผู้สนับสนุน',
       amount: Math.max(1, Number(testAmount) || 100),
-      message: 'ติดตามมานานแล้วครับ FC มาก ๆ ครับ สู้ ๆ นะครับ 🤍',
+      message: testMessage,
     }});
     channel.close();
   }
@@ -94,7 +95,7 @@ export default function Dashboard() {
             <div className="widget-left">
               <div className="channel-provider-card widget-stage-card">
                 <div className="widget-stage"><iframe key={previewSrc} src={previewSrc} title="Alert preview" className="widget-stage-frame"/></div>
-                <div className="widget-actions"><button className="text-action" onClick={resetAlert}>↻ รีเซ็ตค่าเริ่มต้น</button><span className="widget-actions-right"><button className="outline-action" onClick={sendTestDonation}>▶ Preview</button><button className="solid-small" onClick={()=>{setAlertSaved(true);setTimeout(()=>setAlertSaved(false),1800)}}>{alertSaved?'✓ บันทึกแล้ว':'บันทึก'}</button></span></div>
+                <div className="widget-actions"><button className="text-action" onClick={resetAlert}>↻ รีเซ็ตค่าเริ่มต้น</button><span className="widget-actions-right"><button className="outline-action" onClick={sendTestDonation}>▶ Preview (เล่นเสียง)</button><button className="solid-small" onClick={()=>{setAlertSaved(true);setTimeout(()=>setAlertSaved(false),1800)}}>{alertSaved?'✓ บันทึกแล้ว':'บันทึก'}</button></span></div>
               </div>
               <div className="channel-provider-card widget-url-card">
                 <b>Donate Alert Widget</b><small className="block-sub">คัดลอกลิงก์นี้ไปวางเป็น Browser Source ใน OBS (แนะนำ 1920 × 1080)</small>
@@ -103,8 +104,8 @@ export default function Dashboard() {
               </div>
               <div className="channel-provider-card widget-test-card">
                 <b>ทดสอบการแจ้งเตือน</b>
-                <div className="widget-test-info"><span>ชื่อ <em>{alertName || 'ผู้สนับสนุน'}</em></span><span>จำนวนเงิน <em>{Math.max(1, Number(testAmount) || 100).toLocaleString('th-TH')}฿</em></span></div>
-                <div className="test-amount-row"><label>ยอดทดสอบ (บาท)<input type="number" min="1" max="999999" value={testAmount} onChange={e=>setTestAmount(e.target.value)}/></label><button className="solid-small" onClick={sendTestDonation}>▶ ทดสอบแจ้งเตือน</button></div>
+                
+                <div className="widget-test-fields"><label>ชื่อผู้โดเนท<input value={alertName} onChange={e=>setAlertName(e.target.value)} maxLength={30}/></label><label>ยอดเงิน (บาท)<input type="number" min="1" max="999999" value={testAmount} onChange={e=>setTestAmount(e.target.value)}/></label></div><label>ข้อความโดเนท (TTS อ่านเฉพาะช่องนี้)<input value={testMessage} onChange={e=>setTestMessage(e.target.value)} maxLength={200}/></label><button className="solid-small" onClick={sendTestDonation}>🔔 ส่งทดสอบขึ้นจอ</button>
                 <p className="alert-hint">ทดสอบบนหน้านี้ และส่งไปยัง OBS ที่เปิดลิงก์ในเบราว์เซอร์เดียวกัน โดยไม่สร้างรายการโดเนทจริง</p>
               </div>
             </div>
@@ -115,8 +116,7 @@ export default function Dashboard() {
               <div className="widget-label">ตำแหน่งแนวตั้ง</div>
               <div className="widget-segment"><button className={alertPos==='center'?'on':''} onClick={()=>setAlertPos('center')}>กึ่งกลาง</button><button className={alertPos==='top'?'on':''} onClick={()=>setAlertPos('top')}>ด้านบน</button></div>
               <label>จำนวนเงินขั้นต่ำ (บาท)<input type="number" min="0" value={alertMin} onChange={e=>setAlertMin(e.target.value)}/><small className="block-sub">ยอดต่ำกว่านี้จะไม่แสดงแจ้งเตือน</small></label>
-              <label>ชื่อที่แสดงตอนทดสอบ<input value={alertName} onChange={e=>setAlertName(e.target.value)} maxLength={30}/></label>
-              <div className="alert-setting-two">
+                            <div className="alert-setting-two">
                 <label>ธีมสี<select value={alertTheme} onChange={e=>setAlertTheme(e.target.value)}><option value="lime">Minho Lime</option><option value="purple">Neon Purple</option><option value="blue">Cyber Blue</option><option value="pink">Candy Pink</option></select></label>
                 <label>แสดงนาน<select value={alertDuration} onChange={e=>setAlertDuration(e.target.value)}><option value="4">4 วินาที</option><option value="6">6 วินาที</option><option value="8">8 วินาที</option><option value="10">10 วินาที</option><option value="15">15 วินาที</option></select></label>
               </div>

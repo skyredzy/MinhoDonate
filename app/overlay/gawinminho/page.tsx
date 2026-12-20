@@ -15,7 +15,7 @@ const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(reso
 
 export default function DonationOverlay() {
   const [settings, setSettings] = useState<AlertSettings>({
-    title: 'ขอบคุณที่โดเนท!', duration: 6, theme: 'lime', tts: true, voice: 'premwadee', sound: true, gif: '', soundUrl: '', style: 'main', pos: 'center', min: 0, preview: false,
+    title: 'ขอบคุณที่โดเนท!', duration: 6, theme: 'lime', tts: true, voice: 'botnoi-ava', sound: true, gif: '', soundUrl: '', style: 'main', pos: 'center', min: 0, preview: false,
   });
   const minRef = useRef(0);
   const [current, setCurrent] = useState<Donation | null>(null);
@@ -83,7 +83,7 @@ export default function DonationOverlay() {
     const amount = Math.max(0, Number(donation.amount) || 0);
     const message = (donation.message || '').trim();
     const speechText = ['ขอบคุณ', donorName, 'โดเนท', amount.toLocaleString('th-TH'), 'บาท', message].filter(Boolean).join(' ');
-    const url = '/api/tts?text=' + encodeURIComponent(speechText) + '&voice=' + encodeURIComponent(settings.voice || 'premwadee');
+    const url = '/api/tts?text=' + encodeURIComponent(speechText) + '&voice=' + encodeURIComponent(settings.voice || 'botnoi-ava');
     await new Promise<void>(resolve => {
       const player = new Audio(url);
       player.preload = 'auto';

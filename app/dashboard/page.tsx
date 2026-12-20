@@ -29,7 +29,8 @@ export default function Dashboard() {
   const [testAmount, setTestAmount] = useState('100');
   const toggle = (id: string) => setEnabled(p => ({...p, [id]: !p[id as keyof typeof p]}));
   const title = navItems.find(n=>n.id===active)?.label || 'ภาพรวม';
-  return <main className="admin-app">
+  return (
+    <main className="admin-app">
     <aside className="admin-sidebar"><a href="/" className="admin-logo"><span className="brand-symbol">M</span><span>MINHODONATE<small>CREATOR CENTER</small></span></a>
       <div className="admin-profile"><div className="admin-avatar">GM</div><div><b>GawinMinho</b><small>Creator account</small></div><span className="profile-dots">•••</span></div>
       <div className="sidebar-label">WORKSPACE</div><nav className="admin-nav">{navItems.map(n=><button key={n.id} onClick={()=>setActive(n.id)} className={active===n.id?'current':''}><span className="nav-icon">{n.icon}</span><span className="nav-label">{n.label}</span><span className="nav-mobile-label">{n.mobileLabel}</span>{active===n.id&&<i/>}</button>)}</nav>
@@ -76,5 +77,6 @@ export default function Dashboard() {
       </div>
     </section>
     {modal&&<div className="modal-backdrop" onClick={()=>setModal(false)}><div className="info-modal admin-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setModal(false)}>×</button><span className="section-kicker">ADD VERIFICATION ACCOUNT</span><h3>เพิ่มบัญชีตรวจสอบสลิป</h3><label>ชื่อบัญชี<input value={accountName} onChange={e=>setAccountName(e.target.value)} placeholder="ชื่อเจ้าของบัญชี"/></label><label>ประเภทบัญชี<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option>PromptPay</option><option>ธนาคาร</option></select></label><label>เลขบัญชี / เบอร์พร้อมเพย์<input value={accountNumber} onChange={e=>setAccountNumber(e.target.value)} placeholder="กรอกข้อมูลบัญชี"/></label><p className="modal-caution">ตัวอย่างหน้าจอเท่านั้น อย่ากรอกข้อมูลบัญชีจริงจนกว่าจะเปิดระบบล็อกอินและจัดเก็บข้อมูลอย่างปลอดภัย</p><button className="modal-action" onClick={()=>{if(accountName&&accountNumber){setAccounts(p=>[...p,{name:accountName,type:accountType,masked:'••••••••',active:true}]);setAccountName('');setAccountNumber('');setModal(false)}}}>เพิ่มบัญชีตัวอย่าง</button></div></div>}
-  </main>;
+  </main>
+  );
 }

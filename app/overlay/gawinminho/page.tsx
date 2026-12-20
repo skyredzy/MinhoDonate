@@ -151,7 +151,7 @@ export default function DonationOverlay() {
       duration: Number(params.get('duration')) || 6,
       theme: params.get('theme') || 'lime',
       tts: params.get('tts') !== '0',
-      voice: ['premwadee', 'niwat', 'siri'].includes(params.get('voice') || '') ? (params.get('voice') as string) : 'premwadee',
+      voice: ['premwadee', 'niwat', 'siri', 'botnoi-ava', 'botnoi-smoke', 'botnoi-bow', 'botnoi-neo'].includes(params.get('voice') || '') ? (params.get('voice') as string) : 'premwadee',
       sound: params.get('sound') !== '0',
       gif: params.get('gif') || '',
       soundUrl: params.get('soundUrl') || '',

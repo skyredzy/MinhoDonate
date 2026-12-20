@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { upload } from '@vercel/blob/client';
-import { createClient } from '@/lib/supabase/client';
+import { createClient } from '../../lib/supabase/client';
 
 const navItems = [
   { id: 'overview', icon: '▦', label: 'ภาพรวม', mobileLabel: 'สรุป' },

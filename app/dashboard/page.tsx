@@ -27,13 +27,12 @@ export default function Dashboard() {
   const [alertSound, setAlertSound] = useState(true);
   const [testAlert, setTestAlert] = useState(false);
   const [testAmount, setTestAmount] = useState('100');
-  function toggle(id: keyof typeof enabled) {
-    setEnabled((previous) => {
-      const next = { ...previous };
-      next[id] = !next[id];
-      return next;
-    });
-  }
+  const toggle = (id: string) => {
+    setEnabled((previous) => ({
+      ...previous,
+      [id]: !previous[id as keyof typeof previous],
+    }));
+  };
   const title = navItems.find(n=>n.id===active)?.label || 'ภาพรวม';
   return (
     <main className="admin-app">
@@ -66,7 +65,18 @@ export default function Dashboard() {
               </div>
               <div className="alert-toggle-row"><div><b>อ่านข้อความโดเนท (TTS)</b><small>อ่านข้อความจากผู้สนับสนุนออกเสียง</small></div><button className={alertTts?'switch on':'switch'} onClick={()=>setAlertTts(v=>!v)} aria-label="เปิดปิดอ่านข้อความ"><i/></button></div>
               <div className="alert-toggle-row"><div><b>เสียงแจ้งเตือน</b><small>เล่นเสียงเมื่อมีโดเนทเข้ามา</small></div><button className={alertSound?'switch on':'switch'} onClick={()=>setAlertSound(v=>!v)} aria-label="เปิดปิดเสียงแจ้งเตือน"><i/></button></div>
-              <div className="test-amount-row"><label>ยอดสำหรับทดสอบ (บาท)<input type="number" min="1" max="999999" value={testAmount} onChange={e=>setTestAmount(e.target.value)}/></label><button className="solid-small" onClick={()=>setTestAlert(true)}>▶ ทดสอบ Alert</button></div>
+              <div className="test-amount-row"><label>ยอดสำหรับทดสอบ (บาท)<input type="number" min="1" max="999999" value={testAmount} onChange={e=>setTestAmount(e.target.value)}/></label><button className="solid-small" onClick={() => {
+                  setTestAlert(true);
+                  if (typeof BroadcastChannel !== 'undefined') {
+                    const channel = new BroadcastChannel('minhodonate-alert');
+                    channel.postMessage({ donation: {
+                      name: alertName.trim() || 'ผู้สนับสนุน',
+                      amount: Math.max(1, Number(testAmount) || 100),
+                      message: 'ขอบคุณที่สนับสนุน GawinMinho! 🤍',
+                    }});
+                    channel.close();
+                  }
+                }}>▶ ทดสอบ Alert ใน OBS</button></div>
               <p className="alert-hint">ปุ่มทดสอบจะแสดงตัวอย่างบนหน้าจอนี้ทันที โดยไม่สร้างรายการโดเนทหรือเรียกเก็บเงินจริง</p>
             </div>
             <div className="channel-provider-card alert-preview-card">

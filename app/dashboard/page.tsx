@@ -24,6 +24,8 @@ export default function Dashboard() {
   const [alertDuration, setAlertDuration] = useState('8');
   const [alertTheme, setAlertTheme] = useState('lime');
   const [alertTts, setAlertTts] = useState(true);
+  const [alertVoice, setAlertVoice] = useState('premwadee');
+  const [voicePreviewing, setVoicePreviewing] = useState(false);
   const [alertSound, setAlertSound] = useState(true);
   const [testAlert, setTestAlert] = useState(false);
   const [testAmount, setTestAmount] = useState('100');
@@ -32,17 +34,11 @@ export default function Dashboard() {
   const [alertMin, setAlertMin] = useState('5');
   const [alertGif, setAlertGif] = useState('');
   const [alertSaved, setAlertSaved] = useState(false);
-  const [thaiVoice, setThaiVoice] = useState('checking');
   useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) { setThaiVoice('none'); return; }
-    const check = () => {
-      const found = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().replace('_', '-').startsWith('th'));
-      if (found.length) setThaiVoice(found[0].name);
-    };
-    check();
-    window.speechSynthesis.addEventListener('voiceschanged', check);
-    const timer = window.setTimeout(() => setThaiVoice(v => (v === 'checking' ? 'none' : v)), 2500);
-    return () => { window.speechSynthesis.removeEventListener('voiceschanged', check); window.clearTimeout(timer); };
+    try {
+      const savedVoice = window.localStorage.getItem('minhodonate-alert-voice');
+      if (savedVoice && ['premwadee', 'niwat', 'siri'].includes(savedVoice)) setAlertVoice(savedVoice);
+    } catch {}
   }, []);
   const [testMessage, setTestMessage] = useState('ติดตามมานานแล้วครับ FC มาก ๆ ครับ ใช้งานแบบนี้ต่อไปเรื่อย ๆ นะครับผม');
   const alertStyles = [
@@ -50,10 +46,21 @@ export default function Dashboard() {
     { id: 'lower', label: 'Lower third' }, { id: 'chat', label: 'Chat' }, { id: 'big', label: 'Big amount' },
   ];
   const widgetQuery = 'title=' + encodeURIComponent(alertTitle) + '&duration=' + alertDuration + '&theme=' + alertTheme
-    + '&tts=' + (alertTts ? '1' : '0') + '&sound=' + (alertSound ? '1' : '0') + '&style=' + alertStyle + '&pos=' + alertPos
+    + '&tts=' + (alertTts ? '1' : '0') + '&voice=' + alertVoice + '&sound=' + (alertSound ? '1' : '0') + '&style=' + alertStyle + '&pos=' + alertPos
     + '&min=' + (Number(alertMin) || 0) + (alertGif ? '&gif=' + encodeURIComponent(alertGif) : '');
   const widgetUrl = 'https://minhodonate.vercel.app/overlay/gawinminho?' + widgetQuery;
   const previewSrc = '/overlay/gawinminho?' + widgetQuery.replace(/&min=\d+/, '&min=0') + '&preview=1';
+  async function previewVoice() {
+    if (voicePreviewing) return;
+    setVoicePreviewing(true);
+    const sample = 'สวัสดีครับ ขอบคุณที่สนับสนุน GawinMinho นะครับ';
+    const player = new Audio('/api/tts?text=' + encodeURIComponent(sample) + '&voice=' + encodeURIComponent(alertVoice));
+    player.onended = () => setVoicePreviewing(false);
+    player.onerror = () => { setVoicePreviewing(false); window.alert('ทดลองเสียงไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'); };
+    try { await player.play(); }
+    catch { setVoicePreviewing(false); window.alert('เบราว์เซอร์ไม่สามารถเล่นเสียงตัวอย่างได้'); }
+  }
+
   function sendTestDonation() {
     if (typeof BroadcastChannel === 'undefined') return;
     const channel = new BroadcastChannel('minhodonate-alert');
@@ -66,7 +73,7 @@ export default function Dashboard() {
   }
   function resetAlert() {
     setAlertStyle('main'); setAlertPos('center'); setAlertMin('5'); setAlertGif('');
-    setAlertTheme('lime'); setAlertDuration('8'); setAlertTts(true); setAlertSound(true);
+    setAlertTheme('lime'); setAlertDuration('8'); setAlertTts(true); setAlertSound(true); setAlertVoice('premwadee');
   }
 
   function toggle(id: string) {
@@ -107,7 +114,7 @@ export default function Dashboard() {
             <div className="widget-left">
               <div className="channel-provider-card widget-stage-card">
                 <div className="widget-stage"><iframe key={previewSrc} src={previewSrc} title="Alert preview" className="widget-stage-frame"/></div>
-                <div className="widget-actions"><button className="text-action" onClick={resetAlert}>↻ รีเซ็ตค่าเริ่มต้น</button><span className="widget-actions-right"><button className="outline-action" onClick={sendTestDonation}>▶ Preview (เล่นเสียง)</button><button className="solid-small" onClick={()=>{setAlertSaved(true);setTimeout(()=>setAlertSaved(false),1800)}}>{alertSaved?'✓ บันทึกแล้ว':'บันทึก'}</button></span></div>
+                <div className="widget-actions"><button className="text-action" onClick={resetAlert}>↻ รีเซ็ตค่าเริ่มต้น</button><span className="widget-actions-right"><button className="outline-action" onClick={sendTestDonation}>▶ Preview (เล่นเสียง)</button><button className="solid-small" onClick={()=>{try{window.localStorage.setItem('minhodonate-alert-voice',alertVoice)}catch{}setAlertSaved(true);setTimeout(()=>setAlertSaved(false),1800)}}>{alertSaved?'✓ บันทึกแล้ว':'บันทึก'}</button></span></div>
               </div>
               <div className="channel-provider-card widget-url-card">
                 <b>Donate Alert Widget</b><small className="block-sub">คัดลอกลิงก์นี้ไปวางเป็น Browser Source ใน OBS (แนะนำ 1920 × 1080)</small>
@@ -117,7 +124,7 @@ export default function Dashboard() {
               <div className="channel-provider-card widget-test-card">
                 <b>ทดสอบการแจ้งเตือน</b>
                 
-                <div className="widget-test-fields"><label>ชื่อผู้โดเนท<input value={alertName} onChange={e=>setAlertName(e.target.value)} maxLength={30}/></label><label>ยอดเงิน (บาท)<input type="number" min="1" max="999999" value={testAmount} onChange={e=>setTestAmount(e.target.value)}/></label></div><label>ข้อความโดเนท (TTS อ่านเฉพาะช่องนี้)<input value={testMessage} onChange={e=>setTestMessage(e.target.value)} maxLength={200}/></label><button className="solid-small" onClick={sendTestDonation}>🔔 ส่งทดสอบขึ้นจอ</button>{alertTts && thaiVoice !== 'checking' && <small className="block-sub">{thaiVoice === 'none' ? '⚠ เครื่องนี้ไม่พบเสียงอ่านภาษาไทย จะใช้เสียงสำรองออนไลน์แทน (ต้องมีอินเทอร์เน็ต)' : '✓ พบเสียงอ่านภาษาไทย: ' + thaiVoice}</small>}
+                <div className="widget-test-fields"><label>ชื่อผู้โดเนท<input value={alertName} onChange={e=>setAlertName(e.target.value)} maxLength={30}/></label><label>ยอดเงิน (บาท)<input type="number" min="1" max="999999" value={testAmount} onChange={e=>setTestAmount(e.target.value)}/></label></div><label>ข้อความโดเนท (TTS อ่านเฉพาะช่องนี้)<input value={testMessage} onChange={e=>setTestMessage(e.target.value)} maxLength={200}/></label><button className="solid-small" onClick={sendTestDonation}>🔔 ส่งทดสอบขึ้นจอ</button>
                 <p className="alert-hint">ทดสอบบนหน้านี้ และส่งไปยัง OBS ที่เปิดลิงก์ในเบราว์เซอร์เดียวกัน โดยไม่สร้างรายการโดเนทจริง</p>
               </div>
             </div>
@@ -134,6 +141,15 @@ export default function Dashboard() {
               </div>
               <label>รูปภาพ / GIF (ลิงก์ภาพ)<input value={alertGif} onChange={e=>setAlertGif(e.target.value)} placeholder="https://.../image.gif"/></label>
               <div className="alert-toggle-row"><div><b>อ่านข้อความโดเนท (TTS)</b><small>อ่านชื่อ ยอด และข้อความออกเสียง</small></div><button className={alertTts?'switch on':'switch'} onClick={()=>setAlertTts(v=>!v)} aria-label="เปิดปิดอ่านข้อความ"><i/></button></div>
+              {alertTts && <div className="tts-voice-picker">
+                <label>เสียงอ่านข้อความ<select value={alertVoice} onChange={e=>setAlertVoice(e.target.value)}>
+                  <option value="premwadee">เปรมวดี — ผู้หญิง (Edge Neural)</option>
+                  <option value="niwat">นิวัฒน์ — ผู้ชาย (Edge Neural)</option>
+                  <option value="siri">สิริ — แบบดั้งเดิม (Google TTS)</option>
+                </select></label>
+                <button type="button" className="outline-action" onClick={previewVoice} disabled={voicePreviewing}>{voicePreviewing ? 'กำลังเล่นตัวอย่าง…' : '🔊 ทดลองฟังเสียง'}</button>
+                <small className="block-sub">เสียงสร้างจากเซิร์ฟเวอร์และเล่นหลังเมโลดี้ 5 โน้ต</small>
+              </div>}
               <div className="alert-toggle-row"><div><b>เสียงแจ้งเตือน</b><small>เล่นเสียงเมื่อมีโดเนทเข้ามา</small></div><button className={alertSound?'switch on':'switch'} onClick={()=>setAlertSound(v=>!v)} aria-label="เปิดปิดเสียงแจ้งเตือน"><i/></button></div>
             </div>
           </div>

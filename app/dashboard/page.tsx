@@ -31,6 +31,8 @@ export default function Dashboard() {
   const [accountName, setAccountName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [accountType, setAccountType] = useState('promptpay');
+  const [qrScanning, setQrScanning] = useState(false);
+  const [qrNotice, setQrNotice] = useState('');
   const [alertName, setAlertName] = useState('GawinMinho');
   const [alertTitle, setAlertTitle] = useState('ขอบคุณที่โดเนท!');
   const [alertDuration, setAlertDuration] = useState('8');
@@ -238,6 +240,44 @@ export default function Dashboard() {
     finally { setAccountSaving(false); }
   }
 
+  function parseTlv(data: string) {
+    const result: Array<{tag:string;value:string}> = []; let i = 0;
+    while (i + 4 <= data.length) {
+      const tag = data.slice(i, i + 2); const len = Number(data.slice(i + 2, i + 4));
+      if (!Number.isFinite(len) || i + 4 + len > data.length) break;
+      result.push({tag, value:data.slice(i + 4, i + 4 + len)}); i += 4 + len;
+    }
+    return result;
+  }
+
+  async function scanPromptPayQr(file?: File) {
+    setQrNotice(''); if (!file) return;
+    if (!file.type.startsWith('image/')) { setQrNotice('กรุณาเลือกไฟล์รูปภาพ QR Code'); return; }
+    setQrScanning(true);
+    try {
+      const Detector = (window as any).BarcodeDetector;
+      if (!Detector) throw new Error('เบราว์เซอร์นี้ยังไม่รองรับการอ่าน QR อัตโนมัติ กรุณาใช้ Chrome หรือ Edge รุ่นล่าสุด');
+      const detector = new Detector({formats:['qr_code']}); const bitmap = await createImageBitmap(file);
+      try {
+        const found = await detector.detect(bitmap); const raw = String(found?.[0]?.rawValue || '').replace(/\s/g, '');
+        if (!raw) throw new Error('อ่าน QR ไม่สำเร็จ กรุณาใช้ภาพที่คมชัดและเห็น QR ครบ');
+        const merchant = parseTlv(raw).filter(x => Number(x.tag) >= 26 && Number(x.tag) <= 51);
+        let value = '';
+        for (const account of merchant) {
+          const nested = parseTlv(account.value); const aid = nested.find(x=>x.tag==='00')?.value;
+          if (aid !== 'A000000677010111' && aid !== 'A000000677010112') continue;
+          const target = nested.find(x=>['01','02','03'].includes(x.tag) && x.value);
+          if (target) { value = target.value; break; }
+        }
+        if (!value) throw new Error('พบ QR แต่ไม่พบข้อมูล PromptPay ใน QR นี้');
+        if (value.startsWith('0066') && value.length === 13) value = '0' + value.slice(4);
+        else if (value.startsWith('66') && value.length === 11) value = '0' + value.slice(2);
+        setAccountType('promptpay'); setAccountNumber(value); setQrNotice('อ่าน QR สำเร็จ — กรุณาตรวจสอบเลขที่อ่านได้ก่อนบันทึก');
+      } finally { bitmap.close?.(); }
+    } catch (error) { setQrNotice(error instanceof Error ? error.message : 'ไม่สามารถอ่าน QR ได้'); }
+    finally { setQrScanning(false); }
+  }
+
   async function togglePaymentAccount(id:string, active:boolean) {
     const supabase=createClient();
     const {error}=await supabase.from('creator_payment_accounts').update({is_active:!active,updated_at:new Date().toISOString()}).eq('id',id);
@@ -352,7 +392,7 @@ export default function Dashboard() {
         </div>}
       </div>
     </section>
-    {modal&&<div className="modal-backdrop" onClick={()=>setModal(false)}><div className="info-modal admin-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setModal(false)}>×</button><span className="section-kicker">ADD VERIFICATION ACCOUNT</span><h3>เพิ่มบัญชีตรวจสอบสลิป</h3><label>ชื่อบัญชี<input value={accountName} onChange={e=>setAccountName(e.target.value)} placeholder="ชื่อเจ้าของบัญชี"/></label><label>ประเภทบัญชี<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="promptpay">PromptPay</option><option value="truemoney">TrueMoney Wallet</option><option value="gift">TrueMoney Gift Envelope</option><option value="bank">บัญชีธนาคาร</option></select></label><label>เลขบัญชี / เบอร์พร้อมเพย์<input value={accountNumber} onChange={e=>setAccountNumber(e.target.value)} placeholder="กรอกข้อมูลบัญชี"/></label><p className="modal-caution">ข้อมูลจะถูกบันทึกในบัญชีของคุณเท่านั้น และเจ้าของช่องเท่านั้นที่จัดการได้</p>{accountNotice && <p className="alert-hint" role="alert">{accountNotice}</p>}<button className="modal-action" disabled={accountSaving} onClick={savePaymentAccount}>{accountSaving?'กำลังบันทึก…':'บันทึกบัญชีรับเงินจริง'}</button></div></div>}
+    {modal&&<div className="modal-backdrop" onClick={()=>setModal(false)}><div className="info-modal admin-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setModal(false)}>×</button><span className="section-kicker">ADD VERIFICATION ACCOUNT</span><h3>เพิ่มบัญชีตรวจสอบสลิป</h3><label>ชื่อบัญชี<input value={accountName} onChange={e=>setAccountName(e.target.value)} placeholder="ชื่อเจ้าของบัญชี"/></label><label>ประเภทบัญชี<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="promptpay">PromptPay</option><option value="truemoney">TrueMoney Wallet</option><option value="gift">TrueMoney Gift Envelope</option><option value="bank">บัญชีธนาคาร</option></select></label><label>เลขบัญชี / เบอร์พร้อมเพย์<input value={accountNumber} onChange={e=>setAccountNumber(e.target.value)} placeholder="กรอกข้อมูลบัญชี"/></label>{accountType==='promptpay' && <div className="promptpay-qr-scan"><b>หรืออัปโหลด QR PromptPay</b><small>ระบบอ่านเลขพร้อมเพย์จาก QR แล้วเติมให้โดยอัตโนมัติ</small><input type="file" accept="image/png,image/jpeg,image/webp" disabled={qrScanning} onChange={e=>{const file=e.target.files?.[0];void scanPromptPayQr(file);e.currentTarget.value='';}}/><span>{qrScanning?'กำลังอ่าน QR…':qrNotice}</span></div>}<p className="modal-caution">ข้อมูลจะถูกบันทึกในบัญชีของคุณเท่านั้น และเจ้าของช่องเท่านั้นที่จัดการได้</p>{accountNotice && <p className="alert-hint" role="alert">{accountNotice}</p>}<button className="modal-action" disabled={accountSaving} onClick={savePaymentAccount}>{accountSaving?'กำลังบันทึก…':'บันทึกบัญชีรับเงินจริง'}</button></div></div>}
   </main>
   );
 }

@@ -15,7 +15,9 @@
     "qrcode": "1.5.4",
     "edge-tts-universal": "^1.4.0",
     "node-gtts": "^2.0.2",
-    "@vercel/blob": "^2.0.0"
+    "@vercel/blob": "^2.0.0",
+    "@supabase/ssr": "^0.10.0",
+    "@supabase/supabase-js": "^2.90.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

@@ -180,7 +180,7 @@ export default function DonationOverlay() {
   const test = () => enqueue(samples[Math.floor(Math.random() * samples.length)]);
 
   // Browser/OBS may block audio until a real user interaction. This button
-  // unlocks both Web Audio and speech synthesis from a click inside the source.
+  // resumes Web Audio; speech itself is now served as MP3 by /api/tts.
   const unlockAudio = async () => {
     try {
       const Ctx = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -194,13 +194,6 @@ export default function DonationOverlay() {
         gain.connect(audio.current.destination);
         oscillator.start();
         oscillator.stop(audio.current.currentTime + 0.04);
-      }
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const speech = new SpeechSynthesisUtterance('เปิดเสียงแจ้งเตือนแล้ว');
-        speech.lang = 'th-TH';
-        speech.volume = 1;
-        window.speechSynthesis.speak(speech);
       }
       setAudioUnlocked(true);
     } catch {

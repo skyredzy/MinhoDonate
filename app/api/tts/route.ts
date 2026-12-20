@@ -15,7 +15,7 @@ async function synthesizeGoogleThai(text: string): Promise<Buffer> {
   // Split longer alerts to stay within Google Translate TTS request limits.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const gTTS = require('node-gtts');
-  const chunks = text.match(/[\\s\\S]{1,150}/g) || [];
+  const chunks = text.match(/[\s\S]{1,150}/g) || [];
   const audioParts: Buffer[] = [];
   for (const chunk of chunks) {
     const tts = gTTS('th');
@@ -46,16 +46,28 @@ export async function GET(request: Request) {
 
   try {
     let audioBuffer: Buffer;
+    let engine = 'node-gtts';
     if (voice === 'siri') {
       audioBuffer = await synthesizeGoogleThai(text);
     } else {
-      const tts = new EdgeTTS(text, EDGE_VOICES[voice]);
-      const result = await tts.synthesize();
-      audioBuffer = Buffer.from(await result.audio.arrayBuffer());
+      engine = 'edge-tts-universal';
+      try {
+        const tts = new EdgeTTS(text, EDGE_VOICES[voice]);
+        const result = await Promise.race([
+          tts.synthesize(),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Edge TTS timeout')), 15000)),
+        ]);
+        audioBuffer = Buffer.from(await result.audio.arrayBuffer());
+        if (!audioBuffer.length) throw new Error('Edge TTS returned an empty audio file');
+      } catch (edgeError) {
+        console.error('[api/tts] Edge TTS failed; using Google Thai fallback:', edgeError);
+        audioBuffer = await synthesizeGoogleThai(text);
+        engine = 'node-gtts-fallback';
+      }
     }
 
     if (!audioBuffer.length) {
-      return Response.json({ error: 'สร้างไฟล์เสียงไม่สำเร็จ' }, { status: 502 });
+      return Response.json({ error: 'สร้างไฟล์เสียงไม่สำเร็จ กรุณาลองใหม่' }, { status: 502 });
     }
 
     return new Response(new Uint8Array(audioBuffer), {
@@ -65,10 +77,13 @@ export async function GET(request: Request) {
         'Content-Length': String(audioBuffer.length),
         'Cache-Control': 'no-store, max-age=0',
         'X-Content-Type-Options': 'nosniff',
+        'X-TTS-Voice': voice,
+        'X-TTS-Engine': engine,
       },
     });
   } catch (error) {
-    console.error('[api/tts] synthesis failed:', error);
-    return Response.json({ error: 'ไม่สามารถสร้างเสียงอ่านข้อความได้ในขณะนี้' }, { status: 502 });
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error('[api/tts] synthesis failed:', detail, error);
+    return Response.json({ error: 'สร้างเสียงไม่สำเร็จ: ' + detail.slice(0, 180) }, { status: 502 });
   }
 }

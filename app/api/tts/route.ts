@@ -16,16 +16,31 @@ const BOTNOI_SPEAKERS: Record<string, string> = {
 const ALLOWED_VOICES = new Set([...Object.keys(EDGE_VOICES), 'siri', ...Object.keys(BOTNOI_SPEAKERS)]);
 
 async function synthesizeGoogleThai(text: string): Promise<Buffer> {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const gTTS = require('node-gtts');
-  const chunks = text.match(/[\s\S]{1,150}/g) || [];
+  // Google Translate TTS รองรับข้อความสั้นต่อคำขอ จึงแบ่งเป็นช่วงละไม่เกิน 200 ตัวอักษร
+  const chunks = text.match(/[\\s\\S]{1,200}/g) || [];
   const audioParts: Buffer[] = [];
+
   for (const chunk of chunks) {
-    const stream = gTTS('th').stream(chunk);
-    const buffers: Buffer[] = [];
-    for await (const part of stream) buffers.push(Buffer.isBuffer(part) ? part : Buffer.from(part));
-    audioParts.push(Buffer.concat(buffers));
+    const googleTtsUrl =
+      'https://translate.google.com/translate_tts?ie=UTF-8' +
+      '&q=' + encodeURIComponent(chunk) +
+      '&tl=th&client=tw-ob';
+
+    const response = await fetch(googleTtsUrl, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (!response.ok) {
+      throw new Error('ดึงเสียงจาก Google ไม่สำเร็จ (HTTP ' + response.status + ')');
+    }
+
+    const audioBuffer = Buffer.from(await response.arrayBuffer());
+    if (!audioBuffer.length) throw new Error('Google ไม่ได้ส่งไฟล์เสียงกลับมา');
+    audioParts.push(audioBuffer);
   }
+
   return Buffer.concat(audioParts);
 }
 

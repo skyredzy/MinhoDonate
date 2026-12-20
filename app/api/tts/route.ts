@@ -15,35 +15,6 @@ const BOTNOI_SPEAKERS: Record<string, string> = {
 };
 const ALLOWED_VOICES = new Set([...Object.keys(EDGE_VOICES), 'siri', ...Object.keys(BOTNOI_SPEAKERS)]);
 
-async function synthesizeGoogleThai(text: string): Promise<Buffer> {
-  // Google Translate TTS รองรับข้อความสั้นต่อคำขอ จึงแบ่งเป็นช่วงละไม่เกิน 200 ตัวอักษร
-  const chunks = text.match(/[\\s\\S]{1,200}/g) || [];
-  const audioParts: Buffer[] = [];
-
-  for (const chunk of chunks) {
-    const googleTtsUrl =
-      'https://translate.google.com/translate_tts?ie=UTF-8' +
-      '&q=' + encodeURIComponent(chunk) +
-      '&tl=th&client=tw-ob';
-
-    const response = await fetch(googleTtsUrl, {
-      headers: { 'User-Agent': 'Mozilla/5.0' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(20000),
-    });
-
-    if (!response.ok) {
-      throw new Error('ดึงเสียงจาก Google ไม่สำเร็จ (HTTP ' + response.status + ')');
-    }
-
-    const audioBuffer = Buffer.from(await response.arrayBuffer());
-    if (!audioBuffer.length) throw new Error('Google ไม่ได้ส่งไฟล์เสียงกลับมา');
-    audioParts.push(audioBuffer);
-  }
-
-  return Buffer.concat(audioParts);
-}
-
 async function synthesizeBotnoi(text: string, speaker: string, apiKey: string): Promise<Buffer> {
   const response = await fetch('https://api-voice.botnoi.ai/openapi/v1/generate_audio_v2', {
     method: 'POST',
@@ -60,7 +31,9 @@ async function synthesizeBotnoi(text: string, speaker: string, apiKey: string): 
   if (typeof data?.audio_url !== 'string' || !data.audio_url.startsWith('https://')) throw new Error('Botnoi ไม่ส่ง audio_url กลับมา');
   const audioResponse = await fetch(data.audio_url, { cache: 'no-store', signal: AbortSignal.timeout(30000) });
   if (!audioResponse.ok) throw new Error('ดาวน์โหลดไฟล์เสียงจาก Botnoi ไม่สำเร็จ (' + audioResponse.status + ')');
-  return Buffer.from(await audioResponse.arrayBuffer());
+  const audioBuffer = Buffer.from(await audioResponse.arrayBuffer());
+  if (!audioBuffer.length) throw new Error('Botnoi ส่งไฟล์เสียงว่างเปล่า');
+  return audioBuffer;
 }
 
 export async function GET(request: Request) {
@@ -80,7 +53,10 @@ export async function GET(request: Request) {
       audioBuffer = await synthesizeBotnoi(text, BOTNOI_SPEAKERS[voice], apiKey);
       engine = 'botnoi-v2';
     } else if (voice === 'siri') {
-      audioBuffer = await synthesizeGoogleThai(text);
+      const apiKey = process.env.BOTNOI_API_KEY;
+      if (!apiKey) return Response.json({ error: 'ยังไม่ได้ตั้งค่า BOTNOI_API_KEY ใน Vercel' }, { status: 503 });
+      audioBuffer = await synthesizeBotnoi(text, '8', apiKey);
+      engine = 'botnoi-v2-fallback';
     } else {
       engine = 'edge-tts-universal';
       try {
@@ -91,9 +67,11 @@ export async function GET(request: Request) {
         ]);
         audioBuffer = Buffer.from(await result.audio.arrayBuffer());
       } catch (edgeError) {
-        console.error('[api/tts] Edge TTS failed; using Google Thai fallback:', edgeError);
-        audioBuffer = await synthesizeGoogleThai(text);
-        engine = 'node-gtts-fallback';
+        console.error('[api/tts] Edge TTS failed; using Botnoi Ava fallback:', edgeError);
+        const apiKey = process.env.BOTNOI_API_KEY;
+        if (!apiKey) throw new Error('Edge TTS ใช้งานไม่ได้และยังไม่ได้ตั้งค่า BOTNOI_API_KEY');
+        audioBuffer = await synthesizeBotnoi(text, '8', apiKey);
+        engine = 'botnoi-v2-fallback';
       }
     }
     if (!audioBuffer.length) throw new Error('ได้ไฟล์เสียงว่างเปล่า');
